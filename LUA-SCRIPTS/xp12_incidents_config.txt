@@ -7,6 +7,19 @@
 MODE         = ON
 DEFAULT_MTBF = 10000
 
+# Random engine failure (command FlyWithLua/Incidents/random_engine_failure, V3.1):
+#   One key press arms ONE engine failure at a random time within the window.
+#   Engine (max. 2 considered) and type are rolled at fire time, independent of MODE.
+#   ENGINE_FAIL_WINDOW   = <minutes>  failure happens within this time after key press
+#   ENGINE_RESTART_DELAY = <seconds>  restartable failure is cleared again after this time
+#   ENGINE_P_RESTART     = <percent>  engine failure, restart possible after the delay
+#   ENGINE_P_FIRE        = <percent>  engine fire (no restart)
+#   remainder            = engine failure with damage (no restart)
+ENGINE_FAIL_WINDOW   = 5
+ENGINE_RESTART_DELAY = 60
+ENGINE_P_RESTART     = 20
+ENGINE_P_FIRE        = 10
+
 # Profiles:
 #   The script reads the aircraft ICAO at startup and selects the matching profile.
 #   No matching profile → [DEFAULT] is used.
@@ -451,17 +464,29 @@ GEN1_LO           = OFF
 GEN1_HI           = OFF
 
 # ---- LIGHTS ------------------------------------------------
+LITES_BEACON      = OFF
+LITES_NAV         = OFF
+LITES_TAXI        = OFF
+LITES_STROBE      = OFF
+LITES_LANDING     = OFF
+LITES_INST        = OFF
+LITES_COCKPIT     = OFF
 
 # ---- AUTOPILOT ---------------------------------------------
+AP_COMPUTER       = OFF
 
 # ---- SYSTEMS -----------------------------------------------
 TKS_PUMP          = OFF
 HVAC              = OFF
-VACUUM_1          = 500
-VACUUM_2          = 500
+VACUUM_1          = OFF
+VACUUM_2          = OFF
 
 # ---- INSTRUMENTS ------------------------------------------
 AHZ_COPILOT       = OFF
+AHZ_PILOT         = OFF
+DGY_PILOT         = OFF
+TSI_PILOT         = OFF
+G430_GPS1         = OFF
 G430_GPS2         = OFF
 G_ASI             = OFF
 G_ALT             = OFF
@@ -479,6 +504,13 @@ AHRS2             = OFF
 WXR_RADAR         = OFF
 NAVCOM1           = OFF
 NAVCOM2           = OFF
+COM1              = OFF
+COM2              = OFF
+NAV1              = OFF
+NAV2              = OFF
+ADF1              = OFF
+XPNDR             = OFF
+MARKER            = OFF
 RPM_IND_1         = OFF
 RPM_IND_2         = OFF
 MP_IND_1          = OFF
@@ -504,14 +536,20 @@ PITOT_STBY        = OFF
 STATIC_STBY       = OFF
 OAT               = OFF
 ICE_DETECT        = OFF
-FUEL_QTY          = OFF
+GPS               = OFF
 
 # ---- GEAR --------------------------------------------------
 GEAR_IND          = OFF
+GEAR_ACT          = OFF
+TIRE_1            = OFF
+TIRE_2            = OFF
+TIRE_3            = OFF
 TIRE_4            = OFF
 TIRE_5            = OFF
 
 # ---- CONTROLS ----------------------------------------------
+FLAP_ACT          = OFF
+TRIM_ELV          = OFF
 AIL_TRIM_RUN      = OFF
 RUD_TRIM_RUN      = OFF
 TRIM_AIL          = OFF

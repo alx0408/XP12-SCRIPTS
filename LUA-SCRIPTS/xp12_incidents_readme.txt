@@ -1,5 +1,5 @@
-xp12_incidents_v3.lua — Reference Documentation
-================================================
+xp12_incidents_v3_1.lua — Reference Documentation (Version 3.1)
+==============================================================
 
 OVERVIEW
 --------
@@ -588,7 +588,6 @@ VACUUM_1 / VACUUM_2
 --------------------
 Effect:    Vacuum pump failure. Gyroscopic instruments driven by
            that pump spin down and become unreliable.
-Note:      does not work on the B58 (SimCoders REP).
 
 ==============================================================================
  INSTRUMENT FAILURES
@@ -907,16 +906,149 @@ STALL_WARN — n/a: can be tested in flight, behavior uncertain.
 
 AIL_TRIM_RUN / RUD_TRIM_RUN — n/a:
   Aileron and rudder trim on the B58 are not electrically driven; these
-  failures have no effect. Disabled. Only ELV_TRIM_RUN is active.
+  failures have no effect. Disabled. Only ELV_TRIM_RUN is active (REP has no
+  trim runaway).
 
 TKS_PUMP, HVAC — n/a on B58 configuration: disabled.
 
-ADF and XPNDR will fail but do not appear in REP maintenance logs.
-LOC, GLS, and GPS failures work as described above — they freeze or flag
-without REP interference.
-Static port failures (STATIC, STATIC_2, STATIC_ERR_1/2) work and affect
-pilot and copilot instruments respectively.
-Gear collapse (GEAR_COL) cannot be repaired in REP maintenance — a new
-flight is required.
-Light failures all work. LITES_BEACON affects the fuselage beacon only.
-Autopilot failures all work as described.
+VACUUM_1 / VACUUM_2 — disabled: REP models the vacuum pumps itself (see
+REP FAILURE MODEL below). Keeping them active would double the failure rate.
+
+AHZ_PILOT, DGY_PILOT, TSI_PILOT — disabled: the gyro instruments fail on their
+own on the B58 (REP vacuum model).
+
+G430_GPS1, GPS — disabled: the GPS fails on its own on the B58, also before
+this script was in use. No script failure needed.
+
+POSSIBLE DOUBLINGS WITH REP — disabled:
+  REP keeps its own status entry for these components (status, isfailing,
+  time). They were switched off to avoid a second, script-driven failure
+  source next to REP. Only the vacuum pumps are known to carry a REP random
+  failure time; for the others no random time was found in the status files,
+  so this is a precaution. Re-enable in [BE58] if wanted.
+  COM1, COM2, NAV1, NAV2, ADF1, XPNDR, MARKER, AP_COMPUTER
+  LITES_BEACON, LITES_NAV, LITES_TAXI, LITES_STROBE, LITES_LANDING,
+  LITES_INST, LITES_COCKPIT
+  FLAP_ACT
+  TRIM_ELV
+  GEAR_ACT, TIRE_1/2/3
+
+Deliberately kept active although REP has a related entry, because REP is
+coarser than the script and does not replace these failures:
+  FLAP_ACT_L / FLAP_ACT_R   REP has only one flap entry (no one-sided flap).
+  BRAKES_L / BRAKES_R       REP has only one brake entry (no left/right).
+  GEAR_RET_1/2/3            REP has only one landing gear entry (no single
+                            gear leg).
+  ELV_TRIM_RUN              REP pitch trim has no runaway.
+
+Still active: LOC and GLS (freeze or flag without REP interference), the
+static port failures (STATIC, STATIC_2, STATIC_ERR_1/2: pilot and copilot
+instruments respectively) and the gear collapse GEAR_COL_1/2/3 (cannot be
+repaired in REP maintenance — a new flight is required).
+
+REP FAILURE MODEL (findings so far):
+  - REP keeps its own failure and wear memory PER LIVERY (not per aircraft
+    type). It is saved in a status file (status.prf) at the end of an X-Plane
+    session. Each component has a "status" (1.0 = new ... 0.0 = failed), an
+    "isfailing" flag (0/1) and a timestamp; wear parts additionally carry a
+    "tbo" value (remaining hours).
+  - Each livery has a general airframe setup: brand-new up to very worn.
+    The random failure timing differs accordingly, e.g. vacuum pump
+    "random.expected": new airframe TH-1597 ~421/495, worn TH-1780 ~376/387
+    (unit and reference point not yet confirmed).
+  - Failures fired by this script fall into TWO KINDS on the B58. Which one
+    applies depends on the failure, so the fix is done in a different place:
+
+    KIND 1 — held by REP (e.g. engine failures):
+      REP takes the failure over into its own failure memory for that livery.
+      REP memory overrules X-Plane: resetting the failure via this script
+      (pause, reset profile, fix conditions, restart timer) or via the
+      X-Plane failure menu does NOT clear it — REP sets it again.
+      Repair only in the REP maintenance system, on the ground, engines off.
+      The random engine failure command works on the B58 and the failure is
+      kept by REP. A restartable engine failure is therefore not possible on
+      the B58.
+
+    KIND 2 — held by this script (e.g. GPS):
+      REP does NOT take the failure over. The REP maintenance report shows the
+      component as OK, but it is still failed, because this script's memory
+      file keeps it and sets it again at every load.
+      Repair only in this script: toggle the failure off or use
+      FlyWithLua/Incidents/reset_profile.
+
+    If a failure persists although REP maintenance shows the component as OK,
+    it is kind 2 — reset it in the incident script.
+  - REP simulates many items the script does not cover (oil/fuel filter,
+    spark plug fouling, cylinder compression, starter wear, oil quantity and
+    quality, bent propeller, cowl flaps ...).
+
+
+==============================================================================
+SPECIAL FAILURE SCENARIOS
+==============================================================================
+
+Scenarios that are started on demand by the pilot and are independent of the
+normal failure triggering (SCRIPT-MODE / MTBF). Added in version 3.1.
+
+RANDOM ENGINE FAILURE
+---------------------
+Purpose: training scenario for engine failures where the pilot must not know
+in advance WHICH engine fails, WHEN it fails or HOW. Intended for multi-engine
+aircraft (e.g. Baron 58), but works with every aircraft.
+
+Command (assign to a key or button):
+  FlyWithLua/Incidents/random_engine_failure
+
+Operation:
+  1. First press: arms the scenario. Popup "ENGINE FAILURE ARMED". Nothing
+     else is shown — no engine, time or type.
+  2. At a random moment within the configured time window the failure is
+     triggered. Engine and failure type are rolled at that moment.
+  3. Second press while armed: cancels the scenario. Popup "ENGINE FAILURE
+     DISARMED".
+  Pausing the system (toggle system) cancels an armed scenario and any pending
+  restart timer.
+
+Engine selection:
+  - The number of engines is read from the aircraft. A maximum of two engines
+    (left / right) is considered. With one engine there is no side selection.
+  - An engine that already has an active failure or fire is not chosen again.
+    If none is left, nothing happens.
+
+Failure types (probabilities set in the config):
+  RESTART POSSIBLE   Engine failure that is cleared again automatically after
+                     a delay. X-Plane then treats the engine as undamaged and
+                     it can be restarted. Not saved to the memory file.
+  FIRE               Engine fire (ENG_FIRE), permanent. Cockpit smoke follows
+                     as usual (not on the BE58).
+  DAMAGE             Engine failure with damage (ENG_FAIL), permanent, no
+                     restart possible. Saved to the memory file like any
+                     other engine failure. This is the remainder to 100 %.
+  Default values in the supplied config: 20 % / 10 % / 70 %.
+  Fire and damage are removed by "reset_profile" or by toggling the
+  corresponding ENG_FIRE_x / ENG_FAIL_x failure.
+
+Behavior:
+  - Works on the ground and in flight, with the engine running or not.
+    The usual engine condition of ENG_FAIL / ENG_FIRE is NOT checked.
+  - Independent of SCRIPT-MODE. Works even when SCRIPT-MODE is OFF, but not
+    while the system is paused.
+  - Does not interfere with the normal engine failures (ENG_FAIL_x / ENG_FIRE_x
+    via MTBF). Set those to OFF in the profile if only the scenario should
+    cause engine failures.
+
+Configuration — all settings are in the global part of the config file
+(before the first profile). The script contains no built-in default values:
+
+  ENGINE_FAIL_WINDOW    = <minutes>   Failure happens at a random time between
+                                      0 and this many minutes after the key
+                                      press. Supplied value: 5.
+  ENGINE_RESTART_DELAY  = <seconds>   Time until a "restart possible" failure
+                                      is cleared again. Supplied value: 60.
+  ENGINE_P_RESTART      = <percent>   Probability of "restart possible".
+                                      Supplied value: 20.
+  ENGINE_P_FIRE         = <percent>   Probability of fire. Supplied value: 10.
+
+  If one of the four entries is missing or invalid, the command does nothing
+  and shows the popup "ENGINE FAILURE: CONFIG MISSING".
+  Note: ENGINE_P_RESTART + ENGINE_P_FIRE should not exceed 100.
