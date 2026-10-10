@@ -55,6 +55,7 @@ BEHALTEN = 10
 # --- Komplette Ordner ------------------------------------------------
 Output\preferences
 Output\logbooks
+Output\Log Archive
 Output\FMS plans
 Resources\plugins\FlyWithLua\Scripts
 Resources\plugins\FlyWithLua\Scripts (disabled)
