@@ -816,6 +816,24 @@ create_command(
 
 
 ----------------------------
+-- COCKPIT DOOR TOGGLE (Comm)
+----------------------------
+-- ckpt/doorComm: 0 <-> 1
+
+function cockpit_door_toggle()
+    toggle_datai01("ckpt/doorComm")
+end
+
+create_command(
+    "FlyWithLua/ToLiss/CockpitDoorToggle",
+    "Toggle Cockpit Door",
+    "cockpit_door_toggle()",
+    "",
+    ""
+)
+
+
+----------------------------
 -- COCKPIT DOOR OPEN / LOCK
 ----------------------------
 -- ckpt/doorLock: 0=OPEN/UNLOCK, 1=NORM, 2=LOCK
@@ -1088,6 +1106,160 @@ create_command(
     "rudder_trim_inc_begin()",
     "",
     "rudder_trim_inc_end()"
+)
+
+
+----------------------------
+-- COM FREQUENCY POPUP
+----------------------------
+-- Zeigt COM1/COM2 aktiv (gruen) und standby (orange) als Overlay, damit der
+-- Blick nicht zum RCP muss. Erscheint bei jeder Frequenzaenderung und bleibt
+-- mind. COM_POPUP_SECS nach der letzten Aenderung stehen.
+-- Datarefs liefern kHz (118275 -> 118.275).
+-- Zustaende (per Command umschaltbar):
+--   AUTO : Popup bei Frequenzaenderung (permanent=false, suppressed=false)
+--   DAUER: Popup bleibt stehen         (permanent=true)
+--   AUS  : Popup komplett gesperrt     (suppressed=true)
+
+local COM_POPUP_SECS = 5
+
+com_freq_show_permanent = false
+com_freq_suppressed     = false
+
+local com_drefs      = {}
+local com_last       = nil
+local com_show_until = 0
+local com_changed    = nil
+
+function com_freq_init()
+    com_drefs = {}
+    com_last = nil
+    com_show_until = 0
+    com_changed = nil
+    com_freq_show_permanent = false
+    com_freq_suppressed = false
+    if not (XPLMFindDataRef and XPLMGetDatai) then return end
+    local base = "sim/cockpit2/radios/actuators/"
+    com_drefs = {
+        c1a = XPLMFindDataRef(base .. "com1_left_frequency_hz_833"),
+        c1s = XPLMFindDataRef(base .. "com1_standby_frequency_hz_833"),
+        c2a = XPLMFindDataRef(base .. "com2_left_frequency_hz_833"),
+        c2s = XPLMFindDataRef(base .. "com2_standby_frequency_hz_833"),
+    }
+end
+
+com_freq_init()
+if do_on_aircraft_load then
+    do_on_aircraft_load("com_freq_init()")
+end
+
+-- kHz-Integer -> "118.275"
+local function com_fmt(khz)
+    khz = khz or 0
+    return string.format("%d.%03d", math.floor(khz / 1000), khz % 1000)
+end
+
+local function com_read()
+    local v = {}
+    for k, dr in pairs(com_drefs) do
+        v[k] = dr and XPLMGetDatai(dr) or 0
+    end
+    return v
+end
+
+function com_freq_draw()
+    if not com_drefs.c1a then return end
+
+    local cur = com_read()
+    local now = os.clock()
+
+    -- erster Lesewert nach dem Laden ist nur die Basis, kein Popup
+    if com_last then
+        for k, val in pairs(cur) do
+            if com_last[k] ~= val then
+                com_show_until = now + COM_POPUP_SECS
+                com_changed = k
+                break
+            end
+        end
+    end
+    com_last = cur
+
+    if com_freq_suppressed then return end
+    if not (com_freq_show_permanent or now < com_show_until) then return end
+
+    local sw = SCREEN_WIDTH  or 1920
+    local sh = SCREEN_HIGHT  or SCREEN_HEIGHT or 1080
+    local bw, bh = 300, 100
+    local x = sw / 3 + 335
+    local y = sh / 6 - 200
+
+    XPLMSetGraphicsState(0, 0, 0, 1, 1, 0, 0)
+    graphics.set_color(0, 0, 0, 0.5)
+    graphics.draw_rectangle(x, y, x + bw, y + bh)
+
+    local xa, xs = x + 90, x + 200
+    graphics.set_color(1, 1, 1, 1)
+    draw_string_Helvetica_12(xa, y + bh - 20, "ACTIVE")
+    draw_string_Helvetica_12(xs, y + bh - 20, "STANDBY")
+
+    local rows = {
+        { "COM1", cur.c1a, cur.c1s, y + bh - 48, "c1a", "c1s" },
+        { "COM2", cur.c2a, cur.c2s, y + bh - 82, "c2a", "c2s" },
+    }
+    for _, r in ipairs(rows) do
+        graphics.set_color(1, 1, 1, 1)
+        draw_string_Helvetica_18(x + 10, r[4], r[1])
+        graphics.set_color(0, 1, 0, 1)
+        draw_string_Helvetica_18(xa, r[4], com_fmt(r[2]))
+        graphics.set_color(1, 0.6, 0, 1)
+        draw_string_Helvetica_18(xs, r[4], com_fmt(r[3]))
+        -- Marker "<" hinter der zuletzt geaenderten Frequenz
+        graphics.set_color(1, 1, 1, 1)
+        if com_changed == r[5] then draw_string_Helvetica_18(xa + 75, r[4], "<") end
+        if com_changed == r[6] then draw_string_Helvetica_18(xs + 75, r[4], "<") end
+    end
+end
+
+do_every_draw("com_freq_draw()")
+
+-- Toggle: AUTO <-> DAUER; aus AUS heraus immer auf DAUER
+function com_freq_toggle()
+    if com_freq_suppressed then
+        com_freq_suppressed = false
+        com_freq_show_permanent = true
+    else
+        com_freq_show_permanent = not com_freq_show_permanent
+    end
+end
+
+-- Aus: Popup komplett sperren (auch bei Frequenzaenderung).
+-- Aus AUS heraus: Sperre aufheben, Popup einmal COM_POPUP_SECS zeigen (AUTO).
+function com_freq_off()
+    if com_freq_suppressed then
+        com_freq_suppressed = false
+        com_freq_show_permanent = false
+        com_show_until = os.clock() + COM_POPUP_SECS
+    else
+        com_freq_suppressed = true
+        com_freq_show_permanent = false
+    end
+end
+
+create_command(
+    "FlyWithLua/ToLiss/COM_Popup_toggle",
+    "Toggle COM Frequency Popup (permanent / auto)",
+    "com_freq_toggle()",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/ToLiss/COM_Popup_off",
+    "COM Frequency Popup OFF / back to auto (toggle)",
+    "com_freq_off()",
+    "",
+    ""
 )
 
 
