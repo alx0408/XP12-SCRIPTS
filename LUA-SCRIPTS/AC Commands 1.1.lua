@@ -69,6 +69,24 @@ end
 identify_aircraft()
 do_on_aircraft_load("identify_aircraft()")
 
+
+---------------------------------------------------------------------
+-- Replay OFF + Pause OFF
+---------------------------------------------------------------------
+
+function replay_off_unpause()
+    command_once("sim/replay/replay_off")
+    command_once("sim/operation/pause_off")
+end
+
+create_command(
+    "FlyWithLua/Replay_OFF_and_Unpause",
+    "Replay OFF and unpause simulator",
+    "replay_off_unpause()",
+    "",
+    ""
+)
+
 ---------------------------------------------------------------------
 -- REVERSER ENGINE 1
 ---------------------------------------------------------------------
@@ -156,17 +174,17 @@ last_hdg = -1
 last_nav = -1
 last_combo_fire = -1
 
-dataref("ac_runtime", "sim/time/total_running_time_sec", "readonly")
+dataref("t", "sim/time/total_running_time_sec", "readonly")
 
 function hdg_pressed()
     if AIRCRAFT_PROFILE ~= "C172" then return end
-    last_hdg = ac_runtime
+    last_hdg = t
     check_hdg_nav()
 end
 
 function nav_pressed()
     if AIRCRAFT_PROFILE ~= "C172" then return end
-    last_nav = ac_runtime
+    last_nav = t
     check_hdg_nav()
 end
 
@@ -174,13 +192,13 @@ function check_hdg_nav()
     if AIRCRAFT_PROFILE ~= "C172" then return end
     if last_hdg < 0 or last_nav < 0 then return end
 
-    if last_combo_fire >= 0 and (ac_runtime - last_combo_fire) < HDG_NAV_COOLDOWN then
+    if last_combo_fire >= 0 and (t - last_combo_fire) < HDG_NAV_COOLDOWN then
         return
     end
 
     if math.abs(last_hdg - last_nav) <= HDG_NAV_WINDOW then
         command_once("sim/autopilot/hdg_nav")
-        last_combo_fire = ac_runtime
+        last_combo_fire = t
         last_hdg = -1
         last_nav = -1
     end
@@ -207,3 +225,4 @@ create_command(
     "",
     ""
 )
+

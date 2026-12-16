@@ -82,20 +82,6 @@ create_command(
   ""
 )
 
--- Replay OFF + Pause OFF
-
-function replay_off_unpause()
-    command_once("sim/replay/replay_off")
-    command_once("sim/operation/pause_off")
-end
-
-create_command(
-    "FlyWithLua/Replay_OFF_and_Unpause",
-    "Replay OFF and unpause simulator",
-    "replay_off_unpause()",
-    "",
-    ""
-)
 
 function landing_replay_tick()
   if not active then return end
