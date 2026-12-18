@@ -81,12 +81,6 @@ function smoothview_handle_dir(dir)
         return
     end
 
-    -- Mutual blocker between 2 (D) and 1 (DL) at the VIEW level
-    -- (DL is only reachable via combo, but once in DL we also block going straight to D)
-    if (last_dir == "D" and dir == "DL") or (last_dir == "DL" and dir == "D") then
-        return
-    end
-
     -- Only cardinals are expected from the 4-way hat.
     -- If a diagonal is somehow called directly, still honor it (but keep freeze behavior).
     if dir == "UL" or dir == "UR" or dir == "DL" or dir == "DR" then
