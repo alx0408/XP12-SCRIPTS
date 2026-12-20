@@ -5547,7 +5547,7 @@ _joy_BUTN_use322 sim/none/none
 _joy_BUTN_use323 sim/none/none
 _joy_BUTN_use324 sim/radios/nav1_standy_flip
 _joy_BUTN_use325 sim/none/none
-_joy_BUTN_use326 sim/radios/adf1_standy_flip
+_joy_BUTN_use326 sim/none/none
 _joy_BUTN_use327 sim/none/none
 _joy_BUTN_use328 sim/radios/stby_nav1_fine_up
 _joy_BUTN_use329 sim/radios/stby_nav1_fine_down
@@ -5555,18 +5555,18 @@ _joy_BUTN_use330 FlyWithLua/rotAIR/OBS1_up
 _joy_BUTN_use_desc330 rotAIR: OBS1 up
 _joy_BUTN_use331 FlyWithLua/rotAIR/OBS1_down
 _joy_BUTN_use_desc331 rotAIR: OBS1 down
-_joy_BUTN_use332 sim/radios/stby_adf1_ones_tens_up
-_joy_BUTN_use333 sim/radios/stby_adf1_ones_tens_down
-_joy_BUTN_use334 sim/autopilot/altitude_up
-_joy_BUTN_use335 sim/autopilot/altitude_down
+_joy_BUTN_use332 sim/none/none
+_joy_BUTN_use333 sim/none/none
+_joy_BUTN_use334 sim/none/none
+_joy_BUTN_use335 sim/none/none
 _joy_BUTN_use336 sim/radios/stby_nav1_coarse_up
 _joy_BUTN_use337 sim/radios/stby_nav1_coarse_down
 _joy_BUTN_use338 FlyWithLua/rotAIR/HDG_right
 _joy_BUTN_use_desc338 rotAIR: HDG right
 _joy_BUTN_use339 FlyWithLua/rotAIR/HDG_left
 _joy_BUTN_use_desc339 rotAIR: HDG left
-_joy_BUTN_use340 sim/radios/stby_adf1_hundreds_up
-_joy_BUTN_use341 sim/radios/stby_adf1_hundreds_down
+_joy_BUTN_use340 sim/autopilot/altitude_up
+_joy_BUTN_use341 sim/autopilot/altitude_down
 _joy_BUTN_use342 sim/autopilot/nose_up
 _joy_BUTN_use343 sim/autopilot/nose_down
 _joy_BUTN_use344 sim/none/none
@@ -5575,10 +5575,8 @@ _joy_BUTN_use346 FlyWithLua/rotAIR/OBS2_up
 _joy_BUTN_use_desc346 rotAIR: OBS2 up
 _joy_BUTN_use347 FlyWithLua/rotAIR/OBS2_down
 _joy_BUTN_use_desc347 rotAIR: OBS2 down
-_joy_BUTN_use348 FlyWithLua/rotAIR/ADF1 Card_up
-_joy_BUTN_use_desc348 rotAIR: ADF1 Card up
-_joy_BUTN_use349 FlyWithLua/rotAIR/ADF1 Card_down
-_joy_BUTN_use_desc349 rotAIR: ADF1 Card down
+_joy_BUTN_use348 sim/none/none
+_joy_BUTN_use349 sim/none/none
 _joy_BUTN_use350 sim/none/none
 _joy_BUTN_use351 sim/none/none
 _joy_BUTN_use352 sim/none/none
@@ -5746,8 +5744,8 @@ _joy_BUTN_use513 sim/radios/stby_com2_fine_up_833
 _joy_BUTN_use514 sim/radios/stby_com2_fine_down_833
 _joy_BUTN_use515 sim/radios/stby_com2_coarse_up
 _joy_BUTN_use516 sim/radios/stby_com2_coarse_down
-_joy_BUTN_use517 sim/instruments/free_gyro_up
-_joy_BUTN_use518 sim/instruments/free_gyro_down
+_joy_BUTN_use517 sim/none/none
+_joy_BUTN_use518 sim/none/none
 _joy_BUTN_use519 sim/radios/com2_standy_flip
 _joy_BUTN_use520 sim/none/none
 _joy_BUTN_use521 sim/none/none

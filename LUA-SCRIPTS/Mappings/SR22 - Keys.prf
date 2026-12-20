@@ -109,7 +109,6 @@ F13 ALT+CTRL FlyWithLua/debugging/reload_scripts Reload all Lua script files.
 F14 ALT+CTRL FlyWithLua/Honeycomb_Bravo_LED/Force_Update Force resend of all Bravo LED states
 F15 ALT+CTRL sim/operation/open_failures_window
 <NONE> <NONE> #Individual AC-Keys
-Escape <NONE> sim/annunciator/gear_warning_mute
 <NONE> <NONE> Pop-ups 
 F13 <NONE> sim/GPS/g1000n1_popup
 F14 <NONE> sim/GPS/g1000n3_popup
