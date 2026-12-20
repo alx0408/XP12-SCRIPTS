@@ -5881,8 +5881,10 @@ _joy_BUTN_use648 sim/none/none
 _joy_BUTN_use649 sim/none/none
 _joy_BUTN_use650 sim/none/none
 _joy_BUTN_use651 sim/none/none
-_joy_BUTN_use652 sim/none/none
-_joy_BUTN_use653 sim/none/none
+_joy_BUTN_use652 FlyWithLua/AircraftCommands/SR22 Temp up
+_joy_BUTN_use_desc652 SR22: cabin temp control +0.1
+_joy_BUTN_use653 FlyWithLua/AircraftCommands/SR22 Temp down
+_joy_BUTN_use_desc653 SR22: cabin temp control -0.1
 _joy_BUTN_use654 sim/flight_controls/flaps_down
 _joy_BUTN_use655 sim/flight_controls/flaps_up
 _joy_BUTN_use656 sim/transponder/transponder_off
@@ -5903,10 +5905,10 @@ _joy_BUTN_use670 sim/none/none
 _joy_BUTN_use671 sim/none/none
 _joy_BUTN_use672 laminar/sr22/fuel_sel_right_off
 _joy_BUTN_use_desc672 Fuel selector set to right off
-_joy_BUTN_use673 sim/none/none
-_joy_BUTN_use674 sim/none/none
-_joy_BUTN_use675 sim/none/none
-_joy_BUTN_use676 sim/none/none
+_joy_BUTN_use673 sim/lights/generic_01_light_tog
+_joy_BUTN_use674 sim/lights/generic_01_light_tog
+_joy_BUTN_use675 sim/lights/generic_02_light_tog
+_joy_BUTN_use676 sim/lights/generic_02_light_tog
 _joy_BUTN_use677 sim/none/none
 _joy_BUTN_use678 sim/none/none
 _joy_BUTN_use679 sim/lights/generic_13_light_tog

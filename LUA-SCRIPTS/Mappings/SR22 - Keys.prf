@@ -116,32 +116,40 @@ F14 <NONE> sim/GPS/g1000n3_popup
 F15 <NONE>  
 <NONE> <NONE>  
 Insert <NONE> laminar/sr22/switch/boost_pump_up BOOST PUMP SWITCH UP
-Home <NONE> sim/ignition/ignition_down_1
-PageUp <NONE> sim/ignition/ignition_up_1
-<NONE> <NONE>  
-F16 <NONE> sim/oxy/crew_valve_on
-F16 SHIFT sim/oxy/crew_valve_off
-1 SHIFT sim/flight_controls/door_toggle_1
-2 SHIFT sim/flight_controls/door_toggle_2
-5 <NONE> laminar/sr22/anti_ice_tks_max TKS MAX
-6 <NONE> sim/ice/tks_bkup_on
-8 <NONE> sim/lights/generic_13_light_tog
-0 SHIFT sim/electrical/batteries_toggle
-F17 <NONE> sim/electrical/generator_1_on
-F17 SHIFT sim/electrical/generator_1_off
-Backspace SHIFT sim/systems/avionics_off
-<NONE> <NONE>  
-Q <NONE> sim/audio_panel/monitor_audio_com1
-Q SHIFT sim/audio_panel/transmit_audio_com1
-W <NONE> sim/audio_panel/monitor_audio_com2
-W SHIFT sim/audio_panel/transmit_audio_com2
+Delete <NONE> laminar/sr22/switch/boost_pump_dn BOOST PUMP SWITCH DOWN
+Delete SHIFT sim/GPS/G1000_display_reversion
+Home <NONE> FlyWithLua/AircraftCommands/LP Ignition DOWN - Fuel Sel LEFT Short: ignition 1 down / Long: fuel selector left (SR22)
+PageUp <NONE> FlyWithLua/AircraftCommands/LP Ignition UP - Fuel Sel RIGHT Short: ignition 1 up / Long: fuel selector right (SR22)
+<NONE> <NONE>
+1 <NONE> sim/ice/pitot_heat0_tog
+2 <NONE> FlyWithLua/AircraftCommands/LP TKS OFF - ON Short: TKS OFF / Long: TKS ON (SR22)
+3 <NONE> FlyWithLua/AircraftCommands/LP TKS NORM - HIGH Short: TKS NORM / Long: TKS HIGH (SR22)
+4 <NONE> laminar/sr22/anti_ice_tks_max TKS MAX
+5 <NONE> FlyWithLua/AircraftCommands/LP TKS Pump OFF - MAN Short: TKS backup pump OFF / Long: TKS backup pump MAN
+6 <NONE> FlyWithLua/AircraftCommands/LP Window Heat OFF - ON Short: window heat OFF / Long: window heat ON
+8 <NONE> FlyWithLua/AircraftCommands/AirCon toggle Air conditioning ON/OFF toggle
+9 <NONE> laminar/sr22/fan_speed_right Increase Fan Speed
+9 SHIFT laminar/sr22/fan_speed_left Decrease Fan Speed
+0 <NONE> FlyWithLua/AircraftCommands/LP Batteries toggle Short: - / Long: batteries toggle all
+F17 <NONE> FlyWithLua/AircraftCommands/LP Generator 1 ON - OFF Short: generator 1 ON / Long: generator 1 OFF
+F18 <NONE> FlyWithLua/AircraftCommands/LP Generator 2 ON - OFF Short: generator 2 ON / Long: generator 2 OFF
+Backspace <NONE> FlyWithLua/AircraftCommands/LP Avionics ON - OFF Short: avionics ON / Long: avionics OFF
+<NONE> <NONE>
+Q <NONE> FlyWithLua/AircraftCommands/LP COM1 monitor - transmit Short: COM1 monitor / Long: COM1 transmit
+W <NONE> FlyWithLua/AircraftCommands/LP COM2 monitor - transmit Short: COM2 monitor / Long: COM2 transmit
+E <NONE> sim/GPS/g1000n1_com12
+U <NONE> sim/GPS/g1000n1_softkey5
 Z <NONE> sim/GPS/g1000n1_softkey6
 I <NONE> sim/GPS/g1000n1_softkey12
 O <NONE> sim/GPS/g1000n3_fpl
 F19 <NONE> sim/GPS/g1000n3_proc
 <NONE> <NONE>  
+A <NONE> sim/GPS/g1000n1_com_ff
 S <NONE> sim/audio_panel/monitor_audio_nav1
 S SHIFT sim/audio_panel/monitor_audio_nav2
+D SHIFT sim/audio_panel/monitor_audio_mkr
+F SHIFT sim/flight_controls/door_toggle_1
+G SHIFT sim/flight_controls/door_toggle_2
 H <NONE> sim/GPS/g1000n3_direct
 J <NONE> sim/GPS/g1000n3_menu
 K <NONE> sim/GPS/g1000n3_clr
@@ -154,8 +162,8 @@ X SHIFT bgood/xchecklist/reload_checklist Reload Checklist
 , <NONE> sim/flight_controls/rudder_trim_left
 . <NONE> sim/flight_controls/rudder_trim_right
 - <NONE> sim/flight_controls/rudder_trim_center
-- SHIFT sim/flight_controls/aileron_trim_center
-F24 SHIFT sim/flight_controls/deploy_parachute
+M <NONE> FlyWithLua/AircraftCommands/LP Oxy ON - OFF Short: crew oxygen ON / Long: crew oxygen OFF
+F24 <NONE> FlyWithLua/AircraftCommands/LP Deploy Parachute Short: - / Long: deploy parachute
 <NONE> <NONE> LUA Incidents
 F1 ALT+CTRL FlyWithLua/Incidents/toggle_system Incidents: toggle system ON/OFF
 F2 ALT+CTRL FlyWithLua/Incidents/reset_profile Incidents: reset profile
@@ -174,28 +182,3 @@ Home ALT+CTRL LiveTraffic/Aircraft_Info_Wnd/Open Opens an Aircraft Information W
 End ALT+CTRL LiveTraffic/Aircraft_Info_Wnd/Close_All Closes all Aircraft Information Windows
 PageUp ALT+CTRL LiveTraffic/Aircrafts/Toggle_Labels Toggle display of labels in current view
 PageDown ALT+CTRL LiveTraffic/Aircrafts/Toggle_Ahead Toggle visibility of aircraft ahead
-F18 SHIFT sim/electrical/generator_2_off
-F18 <NONE> sim/electrical/generator_2_on
-Insert SHIFT laminar/sr22/switch/boost_pump_boost Boost pump set to boost
-End <NONE> laminar/sr22/fuel_sel_left_select Fuel selector set to left select
-PageDown <NONE> laminar/sr22/fuel_sel_right_select Fuel selector set to right select
-End SHIFT laminar/sr22/fuel_sel_left_off Fuel selector set to left off
-PageDown SHIFT laminar/sr22/fuel_sel_right_off Fuel selector set to right off
-3 <NONE> laminar/sr22/switch/ice_protect_on TKS ON
-4 SHIFT laminar/sr22/switch/ice_protect_norm TKS NORM
-4 <NONE> laminar/sr22/switch/ice_protect_high TKS HIGH
-Delete <NONE> laminar/sr22/switch/boost_pump_dn BOOST PUMP SWITCH DOWN
-9 <NONE> laminar/sr22/fan_speed_right Increase Fan Speed
-9 SHIFT laminar/sr22/fan_speed_left Decrease Fan Speed
-6 SHIFT sim/ice/tks_bkup_off
-7 <NONE> sim/ice/window_heat_on
-7 SHIFT sim/ice/window_heat_off
-3 SHIFT laminar/sr22/switch/ice_protect_off TKS OFF
-2 <NONE> sim/ice/pitot_heat0_tog
-Backspace <NONE> sim/systems/avionics_on
-A <NONE> sim/GPS/g1000n1_com_ff
-E <NONE> sim/GPS/g1000n1_com12
-D SHIFT sim/audio_panel/monitor_audio_mkr
-8 SHIFT sim/pressurization/aircond_on
-Delete SHIFT sim/GPS/G1000_display_reversion
-U <NONE> sim/GPS/g1000n1_softkey5
