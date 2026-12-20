@@ -1,0 +1,201 @@
+I
+1005 Version
+Q CTRL sim/operation/quit
+T CTRL sim/operation/time_down_lots
+T SHIFT+CTRL sim/operation/time_up_lots
+S CTRL sim/operation/save_flight
+D CTRL sim/operation/show_fps
+F CTRL sim/operation/toggle_flight_config
+J CTRL sim/operation/toggle_joy_profiles_window
+L CTRL sim/operation/load_flight
+M CTRL sim/operation/toggle_settings_window
+Return ALT sim/operation/contact_atc
+R ALT sim/view/flashlight_red
+A ALT AviTab/toggle_tablet Toggle Tablet
+S ALT sim/view/sunglasses
+D ALT leecbaker/datareftool/new_search_window Open a new search window
+F ALT sim/view/flashlight_wht
+G ALT sim/ground_ops/toggle_window
+J ALT sim/ground_ops/jetway
+L ALT sim/operation/rwy_lights_hi
+L SHIFT+ALT sim/operation/rwy_lights_off
+Y ALT sim/operation/toggle_yoke
+X ALT bgood/xchecklist/toggle_checklist Toggle Checklist
+C ALT sim/view/mouse_click_regions_toggle
+M ALT sim/map/show_sectional
+<NONE> <NONE>  
+1 CTRL sim/view/quick_look_0_mem
+2 CTRL sim/view/quick_look_1_mem
+3 CTRL sim/view/quick_look_2_mem
+4 CTRL sim/view/quick_look_3_mem
+5 CTRL sim/view/quick_look_4_mem
+6 CTRL sim/view/quick_look_5_mem
+7 CTRL sim/view/quick_look_6_mem
+8 CTRL sim/view/quick_look_7_mem
+9 CTRL sim/view/quick_look_8_mem
+0 CTRL sim/view/quick_look_9_mem
+F1 CTRL sim/view/quick_look_10_mem
+F2 CTRL sim/view/quick_look_11_mem
+F3 CTRL sim/view/quick_look_12_mem
+F4 CTRL sim/view/quick_look_13_mem
+F5 CTRL sim/view/quick_look_14_mem
+F6 CTRL sim/view/quick_look_15_mem
+F7 CTRL sim/view/quick_look_16_mem
+F8 CTRL sim/view/quick_look_17_mem
+F9 CTRL sim/view/quick_look_18_mem
+F10 CTRL sim/view/quick_look_19_mem
+<NONE> <NONE>  
+Up <NONE> sim/general/up
+Up SHIFT sim/general/forward
+Up CTRL sim/general/forward_slow
+Up ALT sim/general/forward_fast
+Up ALT+CTRL sim/view/rot_cockpit_up_30
+Down <NONE> sim/general/down
+Down SHIFT sim/general/backward
+Down CTRL sim/general/backward_slow
+Down ALT sim/general/backward_fast
+Down ALT+CTRL sim/view/rot_cockpit_down_30
+Left <NONE> sim/general/left
+Left CTRL sim/general/left_slow
+Left ALT sim/general/left_fast
+Left ALT+CTRL sim/view/rot_cockpit_left_45
+Right <NONE> sim/general/right
+Right CTRL sim/general/right_slow
+Right ALT sim/general/right_fast
+Right ALT+CTRL sim/view/rot_cockpit_right_45
+<NONE> <NONE>  
+F1 <NONE> sim/view/quick_look_10
+F2 <NONE> sim/view/quick_look_11
+F3 <NONE> sim/view/quick_look_12
+F4 <NONE> sim/view/quick_look_13
+F5 <NONE> sim/view/quick_look_14
+F6 <NONE> sim/view/quick_look_15
+F7 <NONE> sim/view/quick_look_16
+F8 <NONE> sim/view/quick_look_17
+F9 <NONE> sim/view/quick_look_18
+F10 <NONE> sim/view/quick_look_19
+F11 <NONE> sim/view/free_camera
+F12 <NONE> sim/view/chase
+F1 SHIFT sim/view/quick_look_0
+F2 SHIFT sim/view/quick_look_1
+F3 SHIFT sim/view/quick_look_2
+F4 SHIFT sim/view/quick_look_3
+F5 SHIFT sim/view/quick_look_4
+F6 SHIFT sim/view/quick_look_5
+F7 SHIFT sim/view/quick_look_6
+F8 SHIFT sim/view/quick_look_7
+F9 SHIFT sim/view/quick_look_8
+F10 SHIFT sim/view/quick_look_9
+F11 SHIFT sim/view/wingman
+F12 SHIFT sim/view/tower
+<NONE> <NONE>  
+Return <NONE> xpilot/toggle_nearby_atc xPilot: Toggle Nearby ATC Window
+Return SHIFT xpilot/toggle_text_message_console xPilot: Toggle Text Message Console
+Return CTRL xpilot/toggle_notification_panel xPilot: Notification Panel
+Return ALT+CTRL xpilot/toggle_aircraft_labels xPilot: Toggle Aircraft Labels
+<NONE> <NONE>  
+Space <NONE> FlyWithLua/Replay_OFF_and_Unpause Replay OFF and unpause simulator
+Space SHIFT sim/replay/replay_toggle
+Space ALT+CTRL FlyWithLua/LandingReplay Landing Replay (Replay + Chase + fast reverse to 50ft AGL + pause; stop after first unpause)
+<NONE> <NONE>  
+F13 CTRL sim/replay/rep_play_fr
+F13 SHIFT+CTRL sim/replay/rep_play_sr
+F14 CTRL sim/replay/rep_play_rf
+F14 SHIFT+CTRL sim/replay/rep_pause
+F15 CTRL sim/replay/rep_play_ff
+F15 SHIFT+CTRL sim/replay/rep_play_sf
+<NONE> <NONE>  
+F13 ALT+CTRL FlyWithLua/debugging/reload_scripts Reload all Lua script files.
+F14 ALT+CTRL FlyWithLua/Honeycomb_Bravo_LED/Force_Update Force resend of all Bravo LED states
+F15 ALT+CTRL sim/operation/open_failures_window
+<NONE> <NONE> #Individual AC-Keys
+Escape <NONE> sim/annunciator/gear_warning_mute
+<NONE> <NONE> Pop-ups 
+F13 <NONE> sim/GPS/g1000n1_popup
+F14 <NONE> sim/GPS/g1000n3_popup
+F15 <NONE>  
+<NONE> <NONE>  
+Insert <NONE> laminar/sr22/switch/boost_pump_up BOOST PUMP SWITCH UP
+Home <NONE> sim/ignition/ignition_down_1
+PageUp <NONE> sim/ignition/ignition_up_1
+<NONE> <NONE>  
+F16 <NONE> sim/oxy/crew_valve_on
+F16 SHIFT sim/oxy/crew_valve_off
+1 SHIFT sim/flight_controls/door_toggle_1
+2 SHIFT sim/flight_controls/door_toggle_2
+5 <NONE> laminar/sr22/anti_ice_tks_max TKS MAX
+6 <NONE> sim/ice/tks_bkup_on
+8 <NONE> sim/lights/generic_13_light_tog
+0 SHIFT sim/electrical/batteries_toggle
+F17 <NONE> sim/electrical/generator_1_on
+F17 SHIFT sim/electrical/generator_1_off
+Backspace SHIFT sim/systems/avionics_off
+<NONE> <NONE>  
+Q <NONE> sim/audio_panel/monitor_audio_com1
+Q SHIFT sim/audio_panel/transmit_audio_com1
+W <NONE> sim/audio_panel/monitor_audio_com2
+W SHIFT sim/audio_panel/transmit_audio_com2
+Z <NONE> sim/GPS/g1000n1_softkey6
+I <NONE> sim/GPS/g1000n1_softkey12
+O <NONE> sim/GPS/g1000n3_fpl
+F19 <NONE> sim/GPS/g1000n3_proc
+<NONE> <NONE>  
+S <NONE> sim/audio_panel/monitor_audio_nav1
+S SHIFT sim/audio_panel/monitor_audio_nav2
+H <NONE> sim/GPS/g1000n3_direct
+J <NONE> sim/GPS/g1000n3_menu
+K <NONE> sim/GPS/g1000n3_clr
+L <NONE> sim/GPS/g1000n3_ent
+<NONE> <NONE>  
+Y <NONE> bgood/xchecklist/next_checklist Next Checklist
+Y SHIFT bgood/xchecklist/prev_checklist Prev Checklist
+X <NONE> bgood/xchecklist/check_item Check Item
+X SHIFT bgood/xchecklist/reload_checklist Reload Checklist
+, <NONE> sim/flight_controls/rudder_trim_left
+. <NONE> sim/flight_controls/rudder_trim_right
+- <NONE> sim/flight_controls/rudder_trim_center
+- SHIFT sim/flight_controls/aileron_trim_center
+F24 SHIFT sim/flight_controls/deploy_parachute
+<NONE> <NONE> LUA Incidents
+F1 ALT+CTRL FlyWithLua/Incidents/toggle_system Incidents: toggle system ON/OFF
+F2 ALT+CTRL FlyWithLua/Incidents/reset_profile Incidents: reset profile
+F3 ALT+CTRL FlyWithLua/Incidents/toggle_status Incidents: toggle status display
+F4 ALT+CTRL FlyWithLua/Incidents/toggle_threats Incidents: show / hide threats and failures in status display
+F5 ALT+CTRL FlyWithLua/Incidents/toggle_conditions Incidents: toggle condition enforcement for manual toggles
+F6 ALT+CTRL FlyWithLua/Incidents/overvolt_test Incidents: toggle overvolt test mode (80%/min for all tiers)
+F9 ALT+CTRL FlyWithLua/Incidents/drain_fuel_tanks Incidents: drain fuel tanks preflight check (outside view, engine off)
+F10 ALT+CTRL FlyWithLua/Incidents/fuelcap_check Incidents: toggle fuel cap and drain preflight checks on/off
+F11 ALT+CTRL FlyWithLua/Incidents/latch_all_doors Incidents: toggle latch all available doors
+F24 ALT+CTRL FlyWithLua/Incidents/random_engine_failure Incidents: arm random engine failure (random engine, random time)
+<NONE> <NONE> Live LiveTraffic
+Insert SHIFT+ALT+CTRL LiveTraffic/Aircrafts/Display Starts/Stops display of live aircraft
+Delete ALT+CTRL LiveTraffic/Info_Staus_Wnd/Open Opens/Closes the Information/Status window
+Home ALT+CTRL LiveTraffic/Aircraft_Info_Wnd/Open Opens an Aircraft Information Window
+End ALT+CTRL LiveTraffic/Aircraft_Info_Wnd/Close_All Closes all Aircraft Information Windows
+PageUp ALT+CTRL LiveTraffic/Aircrafts/Toggle_Labels Toggle display of labels in current view
+PageDown ALT+CTRL LiveTraffic/Aircrafts/Toggle_Ahead Toggle visibility of aircraft ahead
+F18 SHIFT sim/electrical/generator_2_off
+F18 <NONE> sim/electrical/generator_2_on
+Insert SHIFT laminar/sr22/switch/boost_pump_boost Boost pump set to boost
+End <NONE> laminar/sr22/fuel_sel_left_select Fuel selector set to left select
+PageDown <NONE> laminar/sr22/fuel_sel_right_select Fuel selector set to right select
+End SHIFT laminar/sr22/fuel_sel_left_off Fuel selector set to left off
+PageDown SHIFT laminar/sr22/fuel_sel_right_off Fuel selector set to right off
+3 <NONE> laminar/sr22/switch/ice_protect_on TKS ON
+4 SHIFT laminar/sr22/switch/ice_protect_norm TKS NORM
+4 <NONE> laminar/sr22/switch/ice_protect_high TKS HIGH
+Delete <NONE> laminar/sr22/switch/boost_pump_dn BOOST PUMP SWITCH DOWN
+9 <NONE> laminar/sr22/fan_speed_right Increase Fan Speed
+9 SHIFT laminar/sr22/fan_speed_left Decrease Fan Speed
+6 SHIFT sim/ice/tks_bkup_off
+7 <NONE> sim/ice/window_heat_on
+7 SHIFT sim/ice/window_heat_off
+3 SHIFT laminar/sr22/switch/ice_protect_off TKS OFF
+2 <NONE> sim/ice/pitot_heat0_tog
+Backspace <NONE> sim/systems/avionics_on
+A <NONE> sim/GPS/g1000n1_com_ff
+E <NONE> sim/GPS/g1000n1_com12
+D SHIFT sim/audio_panel/monitor_audio_mkr
+8 SHIFT sim/pressurization/aircond_on
+Delete SHIFT sim/GPS/G1000_display_reversion
+U <NONE> sim/GPS/g1000n1_softkey5

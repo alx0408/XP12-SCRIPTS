@@ -1,6 +1,10 @@
 -----------------------------------------------------------------
---- ToLiss A320 Enhancers
+--- ToLiss A320 Enhancers 3.1
 -----------------------------------------------------------------
+
+-- Nur im ToLiss A320neo laden. FlyWithLua liest bei jedem Flugzeugwechsel alle
+-- Scripts neu ein; in anderen Flugzeugen endet dieses Script hier sofort.
+if PLANE_ICAO ~= "A20N" then return end
 
 ----------------------------
 -- HELPER (nur intern aufgerufen -> duerfen local sein)
