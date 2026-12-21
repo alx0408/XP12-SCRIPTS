@@ -1,7 +1,10 @@
 ---------------------------------------------------------------------
--- rotAIR Enhancers 2.0
+-- rotAIR Enhancers 2.1
 -- HDG encoder acceleration via FlyWithLua create_command()
 -- Commands appear as: FlyWithLua/rotAIR/[command]
+--
+-- 2.1: ADF card commands renamed without space:
+--      "ADF1 Card_up/down" -> "ADF1_Card_up/down" (spaces break .prf mappings)
 --
 -- Logik:
 --  • SLOW: nutzt den originären X-Plane Command (1°), ohne Queue
@@ -346,7 +349,7 @@ create_command(
 )
 
 create_command(
-    "FlyWithLua/rotAIR/ADF1 Card_up",
+    "FlyWithLua/rotAIR/ADF1_Card_up",
     "rotAIR: ADF1 Card up",
     "rotair_adf1_card_inc()",
     "",
@@ -354,7 +357,7 @@ create_command(
 )
 
 create_command(
-    "FlyWithLua/rotAIR/ADF1 Card_down",
+    "FlyWithLua/rotAIR/ADF1_Card_down",
     "rotAIR: ADF1 Card down",
     "rotair_adf1_card_dec()",
     "",

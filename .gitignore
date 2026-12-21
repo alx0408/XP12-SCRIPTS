@@ -1,4 +1,4 @@
 .DS_Store
 
-
-LUA-SCRIPTS/Mappings/Transfer MAC-PC.txt
+# local mapping files (prf, xlsx, reference txt) - not versioned
+LUA-SCRIPTS/Mappings/
