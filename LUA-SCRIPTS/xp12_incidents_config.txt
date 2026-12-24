@@ -328,47 +328,77 @@ TRIM_AIL          = OFF
 TRIM_RUD          = OFF
 
 # ============================================================
-#  SR22 — Cirrus SR22 G1000
+#  SR22 — SimCoders Cirrus SR22 REP, G1000
 # ============================================================
 
 [SR22]
 ICAO = SR22
 
 # ---- ENVIRONMENT -------------------------------------------
+BIRD_ENG2         = OFF
+FUEL_WATER        = OFF
+FUEL_TYPE         = OFF
 
 # ---- ENGINES -----------------------------------------------
-ENG_FAIL_1        = 9000
-ENG_FIRE_1        = 180000
+ENG_FAIL_1        = OFF
 ENG_FAIL_2        = OFF
+ENG_FIRE_1        = OFF
 ENG_FIRE_2        = OFF
+STARTER_1         = OFF
 STARTER_2         = OFF
-MAG_L1            = 54000
-MAG_R1            = 54000
+MAG_L1            = OFF
 MAG_L2            = OFF
+MAG_R1            = OFF
 MAG_R2            = OFF
+FUEL_PUMP_LO_1    = OFF
 FUEL_PUMP_LO_2    = OFF
-FUEL_PUMP_1       = 25600
+FUEL_PUMP_1       = OFF
 FUEL_PUMP_2       = OFF
+ELE_FUEL_PMP_1    = OFF
 ELE_FUEL_PMP_2    = OFF
+FUEL_FLOW_1       = OFF
 FUEL_FLOW_2       = OFF
-OIL_PUMP_1        = 80000
+OIL_PUMP_1        = OFF
 OIL_PUMP_2        = OFF
+AIRFLOW_ENG1      = OFF
 AIRFLOW_ENG2      = OFF
 
+# ---- PROPELLERS --------------------------------------------
+PROP_FINE_1       = OFF
+PROP_FINE_2       = OFF
+PROP_COARSE_1     = OFF
+PROP_COARSE_2     = OFF
+
 # ---- ELECTRICAL --------------------------------------------
+ELEC_BUS1         = OFF
 ELEC_BUS2         = OFF
-GENERATOR_1       = 2000
+GENERATOR_1       = OFF
 GENERATOR_2       = OFF
+BATTERY_1         = OFF
+BATTERY_2         = OFF
+GEN0_LO           = OFF
+GEN0_HI           = OFF
+GEN1_LO           = OFF
+GEN1_HI           = OFF
 
 # ---- LIGHTS ------------------------------------------------
 LITES_BEACON      = OFF
+LITES_NAV         = OFF
+LITES_TAXI        = OFF
+LITES_STROBE      = OFF
+LITES_LANDING     = OFF
+LITES_INST        = OFF
+LITES_COCKPIT     = OFF
+
+# ---- AUTOPILOT ---------------------------------------------
+AP_COMPUTER       = OFF
 
 # ---- SYSTEMS -----------------------------------------------
 PITOT_HEAT_2      = OFF
 AOA_HEAT          = OFF
 PROP_HEAT_1       = OFF
 PROP_HEAT_2       = OFF
-VACUUM_1          = 500
+VACUUM_1          = OFF
 VACUUM_2          = OFF
 
 # ---- INSTRUMENTS -------------------------------------------
@@ -386,22 +416,40 @@ ADR2              = OFF
 AHRS2             = OFF
 NAVCOM1           = OFF
 NAVCOM2           = OFF
+COM1              = OFF
+COM2              = OFF
+NAV1              = OFF
+NAV2              = OFF
+ADF1              = OFF
+XPNDR             = OFF
+MARKER            = OFF
+RPM_IND_1         = OFF
 RPM_IND_2         = OFF
+MP_IND_1          = OFF
 MP_IND_2          = OFF
+CHT_IND_1         = OFF
 CHT_IND_2         = OFF
+EGT_IND_1         = OFF
 EGT_IND_2         = OFF
+FF_IND_1          = OFF
 FF_IND_2          = OFF
+FUEL_P_IND_1      = OFF
 FUEL_P_IND_2      = OFF
+FUEL_QTY          = OFF
+OIL_P_IND_1       = OFF
 OIL_P_IND_2       = OFF
+OIL_T_IND_1       = OFF
 OIL_T_IND_2       = OFF
 GEAR_WARN         = OFF
 PROP_SYNC         = OFF
 
 # ---- SENSORS -----------------------------------------------
+PITOT             = OFF
 PITOT_2           = OFF
 PITOT_STBY        = OFF
 STATIC_2          = OFF
 STATIC_ERR_2      = OFF
+GPS               = OFF
 
 # ---- GEAR --------------------------------------------------
 GEAR_IND          = OFF
@@ -409,6 +457,18 @@ GEAR_ACT          = OFF
 GEAR_RET_1        = OFF
 GEAR_RET_2        = OFF
 GEAR_RET_3        = OFF
+TIRE_1            = OFF
+TIRE_2            = OFF
+TIRE_3            = OFF
+TIRE_4            = OFF
+TIRE_5            = OFF
+
+# ---- CONTROLS ----------------------------------------------
+FLAP_ACT          = OFF
+ELV_TRIM_RUN      = DEFAULT
+AIL_TRIM_RUN      = DEFAULT
+RUD_TRIM_RUN      = DEFAULT
+TRIM_ELV          = OFF
 
 # ============================================================
 #  BE58 — SimCoders Baron 58 REP
@@ -550,8 +610,9 @@ TIRE_5            = OFF
 # ---- CONTROLS ----------------------------------------------
 FLAP_ACT          = OFF
 TRIM_ELV          = OFF
-AIL_TRIM_RUN      = OFF
-RUD_TRIM_RUN      = OFF
+ELV_TRIM_RUN      = DEFAULT
+AIL_TRIM_RUN      = DEFAULT
+RUD_TRIM_RUN      = DEFAULT
 TRIM_AIL          = OFF
 TRIM_RUD          = OFF
 

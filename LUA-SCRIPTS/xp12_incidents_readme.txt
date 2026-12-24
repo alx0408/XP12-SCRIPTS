@@ -765,7 +765,8 @@ Fix:       Engage and hold the autopilot & trim disconnect switch. The script mo
            Manually trim only.
 Note:      Failures has effect, even if trims are not electrical.
            Make sure to disable this failure on AC without electrical trims.
-           (i.a. C172 or B58 will have electrical elevator trim; disengage aileron and rudder failure)
+           (i.a. C172 has electrical elevator trim only; aileron and rudder failure disabled.
+           On the B58 and SR22 all three runaways are deliberately enabled.)
 
 AIL_TRIM_RUN
 ------------
@@ -829,14 +830,24 @@ C172 electric trim is elevator only. aileron and rudder trim runaways (AIL_TRIM_
 RUD_TRIM_RUN) and their followups (TRIM_AIL, TRIM_RUD) are disabled.
 
 
---- SR22 — Cirrus SR22 (Laminar, G1000, SEP, fixed gear) -------------------
+--- SR22 — SimCoders Cirrus SR22 REP (G1000, SEP, fixed gear) --------------
 
-Single-engine aircraft: all _2 engine and oil failures disabled. 
-No second electrical bus (ELEC_BUS2), no second generator (GENERATOR_2). [needs to be checked]
+Profile is set up for the SimCoders REP, following the BE58 profile below.
+What REP does with each failure on the SR22 has not been tested individually.
+
+Managed by REP or possible doubling with REP — disabled:
+  all engine, propeller and electrical failures (incl. GEN0/GEN1 voltage, so
+  no overvoltage cascade), FUEL_WATER, FUEL_TYPE, VACUUM_1/2, all LITES,
+  AP_COMPUTER, COM1/2, NAV1/2, ADF1, XPNDR, MARKER, GPS, PITOT, TIRE_1/2/3,
+  FLAP_ACT, TRIM_ELV.
+
+Engine instruments (RPM, MP, CHT, EGT, FF, fuel pressure, oil pressure, oil
+temperature, FUEL_QTY) — disabled. G_GEA (engine and airframe unit) is active.
 
 G1000 aircraft: steam gauge instruments (ASI_PILOT, AHZ_PILOT, ALT_PILOT,
 TSI_PILOT, DGY_PILOT, VVI_PILOT) and G430 units all disabled — the SR22 uses
-only the G1000 suite. G1000-specific failures (G_PFD, G_MFD, etc.) are active.
+only the G1000 suite. Active G1000 failures: G_PFD, G_MFD, G_GIA1, G_GIA2,
+G_GEA, G_ASI, G_ALT, G_VVI, ADR1, AHRS1, MAGNETOMETER.
 
 No retractable gear: GEAR_IND, GEAR_ACT, and all GEAR_RET failures disabled.
 
@@ -852,8 +863,7 @@ disabled.
 
 No rotating beacon on this model: LITES_BEACON disabled.
 
-Only elevator trim runaway active (AIL_TRIM_RUN, RUD_TRIM_RUN disabled —
-same single-engine config as C172).
+All trim runaways active: ELV_TRIM_RUN, AIL_TRIM_RUN, RUD_TRIM_RUN.
 
 
 --- BE58 — SimCoders Baron 58 REP (twin, retractable gear) ------------------
@@ -904,10 +914,9 @@ GEAR_IND — no effect: disabled. TIRE_4, TIRE_5 — n/a: disabled.
 
 STALL_WARN — n/a: can be tested in flight, behavior uncertain.
 
-AIL_TRIM_RUN / RUD_TRIM_RUN — n/a:
-  Aileron and rudder trim on the B58 are not electrically driven; these
-  failures have no effect. Disabled. Only ELV_TRIM_RUN is active (REP has no
-  trim runaway).
+ELV_TRIM_RUN / AIL_TRIM_RUN / RUD_TRIM_RUN — all active (REP has no trim
+  runaway). Aileron and rudder trim on the B58 are not electrically driven;
+  their runaways are deliberately enabled anyway.
 
 TKS_PUMP, HVAC — n/a on B58 configuration: disabled.
 
@@ -939,7 +948,7 @@ coarser than the script and does not replace these failures:
   BRAKES_L / BRAKES_R       REP has only one brake entry (no left/right).
   GEAR_RET_1/2/3            REP has only one landing gear entry (no single
                             gear leg).
-  ELV_TRIM_RUN              REP pitch trim has no runaway.
+  ELV/AIL/RUD_TRIM_RUN      REP has no trim runaway.
 
 Still active: LOC and GLS (freeze or flag without REP interference), the
 static port failures (STATIC, STATIC_2, STATIC_ERR_1/2: pilot and copilot
