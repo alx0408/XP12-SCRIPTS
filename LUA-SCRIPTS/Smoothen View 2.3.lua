@@ -133,26 +133,19 @@ end
 -- Guard against duplicate-command errors on Reload Scripts.
 if not _G.__smoothview4way_cmds_created then
     -- 4-way hat commands
-    -- Create BOTH namespaces so existing bindings continue to work:
-    --   1) FlyWithLua/smoothview/hat_..
-    --   2) smoothview/hat_..
+    -- Commands: FlyWithLua/smoothview/hat_2 / _4 / _6 / _08
 
     -- Down (2)
-    mk("FlyWithLua/smoothview/hat_02", "SmoothView: D  -> QuickLook 2", "D")
     mk("FlyWithLua/smoothview/hat_2",  "SmoothView: D  -> QuickLook 2", "D")
 
     -- Left (4)
-    mk("FlyWithLua/smoothview/hat_04", "SmoothView: L  -> QuickLook 4", "L")
     mk("FlyWithLua/smoothview/hat_4",  "SmoothView: L  -> QuickLook 4", "L")
 
     -- Right (6)
-    mk("FlyWithLua/smoothview/hat_06", "SmoothView: R  -> QuickLook 6", "R")
     mk("FlyWithLua/smoothview/hat_6",  "SmoothView: R  -> QuickLook 6", "R")
-
 
     -- Up (8)
     mk("FlyWithLua/smoothview/hat_08", "SmoothView: U  -> QuickLook 8", "U")
-    mk("FlyWithLua/smoothview/hat_8",  "SmoothView: U  -> QuickLook 8", "U")
 
     _G.__smoothview4way_cmds_created = true
 end

@@ -17,6 +17,11 @@
 --      light dimmer for a rotary switch with select button (SR22, B58),
 --      LP_Oxy_toggle (long press = crew oxygen toggle),
 --      Oxy_toggle (Lua toggle from valve state, fallback for LP_Oxy_toggle).
+-- 2.2: removed unused commands: Batteries_ON / _OFF, Oxy_toggle,
+--      LP_Oxy_toggle, SR22_Alternate_Air_push / _pull (SR22_Alternate_Air_toggle
+--      stays), LP_Ignition_1/2_..._Fuel_L/R_... (B58),
+--      LP_Ignition_..._Fuel_Sel_LEFT / _RIGHT (SR22), LP_Fan_UP_DOWN,
+--      LP_Ignition_1_DOWN_Tank_LEFT / LP_Ignition_1_UP_Tank_RIGHT.
 
 ---------------------------------------------------------------------
 -- GLOBAL STATE
@@ -100,7 +105,7 @@ create_command(
 )
 
 ---------------------------------------------------------------------
--- BATTERIES ON / OFF -- ALL AIRCRAFT
+-- BATTERIES -- ALL AIRCRAFT (used by LP_Batteries_toggle)
 ---------------------------------------------------------------------
 -- battery_on: index 0 = battery 1, index 1 = battery 2; 1 = on, 0 = off
 
@@ -110,22 +115,6 @@ function batteries_set(v)
     BATTERY_ON[0] = v
     BATTERY_ON[1] = v
 end
-
-create_command(
-    "FlyWithLua/AircraftCommands/Batteries_ON",
-    "Batteries 1 + 2 ON",
-    "batteries_set(1)",
-    "",
-    ""
-)
-
-create_command(
-    "FlyWithLua/AircraftCommands/Batteries_OFF",
-    "Batteries 1 + 2 OFF",
-    "batteries_set(0)",
-    "",
-    ""
-)
 
 ---------------------------------------------------------------------
 -- REVERSER ENGINE 1
@@ -188,41 +177,6 @@ create_command(
     "FlyWithLua/AircraftCommands/AirCon_toggle",
     "Air conditioning ON/OFF toggle",
     "aircon_toggle()",
-    "",
-    ""
-)
-
----------------------------------------------------------------------
--- CREW OXYGEN TOGGLE
----------------------------------------------------------------------
--- Fallback for the native sim/oxy/crew_valve_toggle: reads the valve state
--- and fires crew_valve_on / crew_valve_off.
--- OXY_TOGGLE_USE_LUA = false: LP_Oxy_toggle uses the native toggle command
--- OXY_TOGGLE_USE_LUA = true : LP_Oxy_toggle uses oxy_toggle() below
-
-OXY_TOGGLE_USE_LUA = false
-
-function oxy_toggle()
-    local on = get("sim/cockpit2/oxygen/actuators/o2_valve_on")
-    if on ~= nil and on ~= 0 then
-        command_once("sim/oxy/crew_valve_off")
-    else
-        command_once("sim/oxy/crew_valve_on")
-    end
-end
-
-function oxy_toggle_lp()
-    if OXY_TOGGLE_USE_LUA then
-        oxy_toggle()
-    else
-        command_once("sim/oxy/crew_valve_toggle")
-    end
-end
-
-create_command(
-    "FlyWithLua/AircraftCommands/Oxy_toggle",
-    "Crew oxygen ON/OFF toggle (Lua, via valve state)",
-    "oxy_toggle()",
     "",
     ""
 )
@@ -358,7 +312,7 @@ create_command(
 )
 
 ---------------------------------------------------------------------
--- ALTERNATE AIR PUSH / PULL -- SR22 ONLY
+-- ALTERNATE AIR SET -- SR22 ONLY (used by the toggle below)
 ---------------------------------------------------------------------
 -- laminar/sr22/alt_air_pull: slider, 0 = fully closed, 1 = fully open
 
@@ -366,22 +320,6 @@ function sr22_alt_air_set(v)
     if AIRCRAFT_PROFILE ~= "SR22" then return end
     set("laminar/sr22/alt_air_pull", v)
 end
-
-create_command(
-    "FlyWithLua/AircraftCommands/SR22_Alternate_Air_push",
-    "SR22: alternate air push (closed, 0)",
-    "sr22_alt_air_set(0)",
-    "",
-    ""
-)
-
-create_command(
-    "FlyWithLua/AircraftCommands/SR22_Alternate_Air_pull",
-    "SR22: alternate air pull (open, 1)",
-    "sr22_alt_air_set(1)",
-    "",
-    ""
-)
 
 ---------------------------------------------------------------------
 -- ALTERNATE AIR TOGGLE -- SR22 ONLY
@@ -649,9 +587,6 @@ LP_DEFS = {
                          name = "LP_ADF1_monitor_MKR",        desc = "- Long: marker audio toggle" },
     OXY              = { short = "sim/oxy/crew_valve_on",                long = "sim/oxy/crew_valve_off",
                          name = "LP_Oxy_ON_OFF",              desc = "- Long: crew oxygen OFF" },
-    -- native or Lua toggle, see OXY_TOGGLE_USE_LUA
-    OXY_TOGGLE       = { short = "",                                     long = oxy_toggle_lp,
-                         name = "LP_Oxy_toggle",              desc = "- Long: crew oxygen toggle" },
     PARACHUTE        = { short = "",                                     long = "sim/flight_controls/deploy_parachute",
                          name = "LP_Deploy_Parachute",          desc = "- Long: deploy parachute" },
     XCL_LIST         = { short = "bgood/xchecklist/next_checklist",      long = "bgood/xchecklist/prev_checklist",
@@ -661,34 +596,8 @@ LP_DEFS = {
     -- C172: avionics bus 2 is switched via the cross tie
     CROSS_TIE        = { short = "sim/electrical/cross_tie_on",          long = "sim/electrical/cross_tie_off",
                          name = "LP_Cross_Tie_ON_OFF",        desc = "- Long: cross tie OFF (C172: avionics bus 2 OFF)" },
-    -- single fuel selector (C172): ignition short, tank selector long
-    IGN1_DN_TANK_L   = { short = "sim/ignition/ignition_down_1",         long = "sim/fuel/fuel_tank_selector_lft_one",
-                         name = "LP_Ignition_1_DOWN_Tank_LEFT", desc = "- Long: fuel tank selector left" },
-    IGN1_UP_TANK_R   = { short = "sim/ignition/ignition_up_1",           long = "sim/fuel/fuel_tank_selector_rgt_one",
-                         name = "LP_Ignition_1_UP_Tank_RIGHT",  desc = "- Long: fuel tank selector right" },
 }
 
----------------------------------------------------------------------
--- LONG-PRESS: BE58 ONLY (laminar/b58 commands)
----------------------------------------------------------------------
--- ignition (short) = all aircraft, fuel selector (long) = BE58 only.
--- Right selector commands are intentionally crossed (B58 REP: R_up turns
--- the right selector the same way as L_dwn) - same as the old SHIFT mapping.
-
-LP_DEFS.B58_IGN1_DN_FUEL_L_DN = { short = "sim/ignition/ignition_down_1", long = "laminar/b58/fuel_selector_L_dwn",
-                                  long_profile = "BE58",
-                                  name = "LP_Ignition_1_DOWN_Fuel_L_DOWN", desc = "- Long: left fuel selector down (B58)" }
-LP_DEFS.B58_IGN1_UP_FUEL_L_UP = { short = "sim/ignition/ignition_up_1",   long = "laminar/b58/fuel_selector_L_up",
-                                  long_profile = "BE58",
-                                  name = "LP_Ignition_1_UP_Fuel_L_UP",     desc = "- Long: left fuel selector up (B58)" }
-LP_DEFS.B58_IGN2_DN_FUEL_R_DN = { short = "sim/ignition/ignition_down_2", long = "laminar/b58/fuel_selector_R_up",
-                                  long_profile = "BE58",
-                                  name = "LP_Ignition_2_DOWN_Fuel_R_DOWN", desc = "- Long: right fuel selector down (B58)" }
-LP_DEFS.B58_IGN2_UP_FUEL_R_UP = { short = "sim/ignition/ignition_up_2",   long = "laminar/b58/fuel_selector_R_dwn",
-                                  long_profile = "BE58",
-                                  name = "LP_Ignition_2_UP_Fuel_R_UP",     desc = "- Long: right fuel selector up (B58)" }
-
-                                  
 ---------------------------------------------------------------------
 -- LONG-PRESS: SR22 ONLY (laminar/sr22 commands)
 ---------------------------------------------------------------------
@@ -699,16 +608,6 @@ LP_DEFS.TKS_OFF_ON    = { short = "laminar/sr22/switch/ice_protect_off",  long =
 LP_DEFS.TKS_NORM_HIGH = { short = "laminar/sr22/switch/ice_protect_norm", long = "laminar/sr22/switch/ice_protect_high",
                           short_profile = "SR22", long_profile = "SR22",
                           name = "LP_TKS_NORM_HIGH",   desc = "- Long: TKS HIGH (SR22)" }
--- ignition (short) = all aircraft, fuel selector (long) = SR22 only
-LP_DEFS.IGN_DN_FUEL_L = { short = "sim/ignition/ignition_down_1",         long = "laminar/sr22/fuel_sel_left_select",
-                          long_profile = "SR22",
-                          name = "LP_Ignition_DOWN_Fuel_Sel_LEFT", desc = "- Long: fuel selector left (SR22)" }
-LP_DEFS.IGN_UP_FUEL_R = { short = "sim/ignition/ignition_up_1",           long = "laminar/sr22/fuel_sel_right_select",
-                          long_profile = "SR22",
-                          name = "LP_Ignition_UP_Fuel_Sel_RIGHT",  desc = "- Long: fuel selector right (SR22)" }
-LP_DEFS.FAN_UP_DOWN   = { short = "laminar/sr22/fan_speed_right",         long = "laminar/sr22/fan_speed_left",
-                          short_profile = "SR22", long_profile = "SR22",
-                          name = "LP_Fan_UP_DOWN",     desc = "- Long: fan speed down (SR22)" }
 
 
 

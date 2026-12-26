@@ -1,5 +1,5 @@
 -----------------------------------------------------------------
---- ToLiss A320 Enhancers 3.1
+--- ToLiss A320 Enhancers 3.2
 -----------------------------------------------------------------
 
 -- Nur im ToLiss A320neo laden. FlyWithLua liest bei jedem Flugzeugwechsel alle
@@ -771,55 +771,6 @@ create_command(
 
 
 ----------------------------
--- COCKPIT DOOR LOCK UP/DOWN
-----------------------------
-
-local dr_door_lock = nil
-
-function door_lock_init()
-    if not (XPLMFindDataRef and XPLMGetDatai and XPLMSetDatai) then return end
-    dr_door_lock = XPLMFindDataRef("ckpt/doorLock")
-end
-
-door_lock_init()
-if do_on_aircraft_load then
-    do_on_aircraft_load("door_lock_init()")
-end
-
-function cockpit_door_up()
-    if not dr_door_lock then return end
-    local v = XPLMGetDatai(dr_door_lock)
-    if v < 2 then
-        XPLMSetDatai(dr_door_lock, v + 1)
-    end
-end
-
-function cockpit_door_down()
-    if not dr_door_lock then return end
-    local v = XPLMGetDatai(dr_door_lock)
-    if v > 0 then
-        XPLMSetDatai(dr_door_lock, v - 1)
-    end
-end
-
-create_command(
-    "FlyWithLua/ToLiss/CockpitDoorUp",
-    "Cockpit Door Lock +1 (max 2)",
-    "cockpit_door_up()",
-    "",
-    ""
-)
-
-create_command(
-    "FlyWithLua/ToLiss/CockpitDoorDown",
-    "Cockpit Door Lock -1 (min 0)",
-    "cockpit_door_down()",
-    "",
-    ""
-)
-
-
-----------------------------
 -- COCKPIT DOOR TOGGLE (Comm)
 ----------------------------
 -- ckpt/doorComm: 0 <-> 1
@@ -869,57 +820,9 @@ create_command(
 
 
 ----------------------------
--- TRANSPONDER POWER MODE (0..4)
-----------------------------
--- AirbusFBW/XPDRPower: 0=STBY, 1=ALT RPTG OFF, 2=XPNDR(ON), 3=TA ONLY, 4=TA/RA
-
-function xpdr_power_set(v)
-    set_datai("AirbusFBW/XPDRPower", v)
-end
-
-create_command(
-    "FlyWithLua/ToLiss/XPDR_STBY",
-    "XPNDR STBY (0)",
-    "xpdr_power_set(0)",
-    "",
-    ""
-)
-
-create_command(
-    "FlyWithLua/ToLiss/XPDR_ALT_RPTG_OFF",
-    "XPNDR ALT RPTG OFF (1)",
-    "xpdr_power_set(1)",
-    "",
-    ""
-)
-
-create_command(
-    "FlyWithLua/ToLiss/XPDR_ON",
-    "XPNDR ON (2)",
-    "xpdr_power_set(2)",
-    "",
-    ""
-)
-
-create_command(
-    "FlyWithLua/ToLiss/XPDR_TA_ONLY",
-    "XPNDR TA ONLY (3)",
-    "xpdr_power_set(3)",
-    "",
-    ""
-)
-
-create_command(
-    "FlyWithLua/ToLiss/XPDR_TA_RA",
-    "XPNDR TA/RA (4)",
-    "xpdr_power_set(4)",
-    "",
-    ""
-)
-
-----------------------------
 -- TRANSPONDER POWER MODE DEC / INC (Encoder, 0..4)
 ----------------------------
+-- AirbusFBW/XPDRPower: 0=STBY, 1=ALT RPTG OFF, 2=XPNDR(ON), 3=TA ONLY, 4=TA/RA
 -- DEC -1 (min 0), INC +1 (max 4)
 
 function xpdr_power_dec()
@@ -947,7 +850,7 @@ create_command(
 )
 
 ----------------------------
--- TCAS ALT abv / blw
+-- TCAS ALT DEC / INC
 ----------------------------
 
 local dr_tcas_alt = nil
@@ -963,28 +866,7 @@ if do_on_aircraft_load then
 end
 
 
-function set_tcas_alt(v)
-    if not dr_tcas_alt then return end
-    -- Values: 2 = BLW, 1 = NORM, 0 = ABV
-    XPLMSetDatai(dr_tcas_alt, v)
-end
-
-create_command(
-    "FlyWithLua/ToLiss/TCAS_Alt_blw",
-    "TCAS ALT BLW",
-    "set_tcas_alt(2)",
-    "",
-    ""
-)
-
-create_command(
-    "FlyWithLua/ToLiss/TCAS_Alt_abv",
-    "TCAS ALT ABV",
-    "set_tcas_alt(0)",
-    "",
-    ""
-)
-
+-- AirbusFBW/XPDRTCASAltSelect: 0 = ABV, 1 = NORM, 2 = BLW
 -- Schrittweise: DEC -1 (min 0 = ABV), INC +1 (max 2 = BLW)
 function tcas_alt_dec()
     if not dr_tcas_alt then return end

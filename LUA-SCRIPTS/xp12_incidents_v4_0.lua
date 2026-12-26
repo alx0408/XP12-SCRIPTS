@@ -6,8 +6,7 @@
 --
 --  V4.0 changes over V3.2:
 --    - Control panel window (section [5b]).
---      Open/close: macro "xp12 Incidents V4.0: Control Panel" or
---      command FlyWithLua/Incidents/toggle_panel.
+--      Open/close: macro "xp12 Incidents V4.0: Control Panel".
 --      Layout: Mode | On/Off | Profile | Reset profile
 --              Status | Threats
 --              ----
@@ -35,12 +34,17 @@
 --    - toggle_threats: no popup any more (state shown in status + panel).
 --    - Status display: "ENGINE FAILURE: ARMED" (orange, always visible)
 --      and new guard "FUEL TYPE: CHECKED".
---    - New preflight guard toggles (unconditional, no popup), also as a
---      panel row below Latch doors / Recharge battery:
---        FlyWithLua/Incidents/toggle_check_fuel_caps   (blocks FUEL_CAP)
---        FlyWithLua/Incidents/toggle_drain_fuel_tanks  (blocks FUEL_WATER)
---        FlyWithLua/Incidents/toggle_check_fuel_type   (clears FUEL_TYPE pending)
+--    - New preflight guard toggles (unconditional, no popup), panel row
+--      below Latch doors / Recharge battery (panel only, no commands):
+--        Check fuel caps   (blocks FUEL_CAP)
+--        Drain fuel tanks  (blocks FUEL_WATER)
+--        Check fuel type   (clears FUEL_TYPE pending)
 --      Existing commands (fuelcap_check, drain_fuel_tanks) unchanged.
+--    - Commands recharge_bat and toggle_panel removed (panel button /
+--      macro instead).
+--    - Failures are triggered via the control panel only: per-failure
+--      commands, trigger_all and random_engine_failure removed
+--      (FlyWithLua limit: 250 commands for all scripts together).
 --
 --  V3.2 changes over V3.1:
 --    - Profile MODE = OFF (e.g. [A320], ToLiss A320neo) now silences the
@@ -1575,12 +1579,6 @@ function incidents_toggle()
 end
 
 create_command(
-    "FlyWithLua/Incidents/random_engine_failure",
-    "Incidents: arm random engine failure (random engine, random time)",
-    "incidents_random_engine_failure()", "", ""
-)
-
-create_command(
     "FlyWithLua/Incidents/toggle_system",
     "Incidents: toggle system ON/OFF",
     "incidents_toggle()", "", ""
@@ -1630,12 +1628,6 @@ function incidents_trigger_all()
     save_memory()
     inc_trigger_popup(any_active and "-- ALL RESET --" or "-- ALL TRIGGERED --")
 end
-
-create_command(
-    "FlyWithLua/Incidents/trigger_all",
-    "Incidents: toggle all failures on/off",
-    "incidents_trigger_all()", "", ""
-)
 
 function incidents_toggle_status()
     incidents_show_status = not incidents_show_status
@@ -1713,11 +1705,6 @@ function incidents_recharge_bat()
     inc_trigger_popup("RECHARGED")
 end
 
-create_command(
-    "FlyWithLua/Incidents/recharge_bat",
-    "Incidents: recharge battery to 80%",
-    "incidents_recharge_bat()", "", ""
-)
 
 -- ---- Fuel drain preflight check ---------------------------
 function incidents_drain_fuel_tanks()
@@ -1751,11 +1738,6 @@ function incidents_toggle_check_fuel_caps()
     save_memory()
 end
 
-create_command(
-    "FlyWithLua/Incidents/toggle_check_fuel_caps",
-    "Incidents: toggle fuel caps checked (blocks FUEL_CAP)",
-    "incidents_toggle_check_fuel_caps()", "", ""
-)
 
 -- 2. Drain tanks: ON blocks FUEL_WATER (expires next sim day); active water is drained.
 function incidents_toggle_drain_fuel_tanks()
@@ -1770,11 +1752,6 @@ function incidents_toggle_drain_fuel_tanks()
     save_memory()
 end
 
-create_command(
-    "FlyWithLua/Incidents/toggle_drain_fuel_tanks",
-    "Incidents: toggle fuel tanks drained (blocks FUEL_WATER)",
-    "incidents_toggle_drain_fuel_tanks()", "", ""
-)
 
 -- 3. Fuel type: ON clears "pending" (FUEL_TYPE can no longer trigger on ground).
 --    OFF restores the pending state from before the check.
@@ -1792,11 +1769,6 @@ function incidents_toggle_check_fuel_type()
     save_memory()
 end
 
-create_command(
-    "FlyWithLua/Incidents/toggle_check_fuel_type",
-    "Incidents: toggle fuel type checked (clears FUEL_TYPE pending)",
-    "incidents_toggle_check_fuel_type()", "", ""
-)
 
 -- ---- Conditions enforcement toggle ------------------------
 conditions_enforced = true
@@ -1822,9 +1794,10 @@ create_command(
 )
 
 -- ---- Per-failure toggle ------------------------------------
+-- Control panel only, no commands: FlyWithLua allows max. 250 commands in total.
 local function make_toggle(f)
     local fn = "incidents_toggle_" .. f.key:lower()
-    -- Returns a short result string (used by the control panel; commands ignore it).
+    -- Returns a short result string (shown in the control panel).
     _G[fn] = function()
         if failure_is_active(f) then
             reset_failure(f)
@@ -1840,11 +1813,6 @@ local function make_toggle(f)
             return "triggered"
         end
     end
-    create_command(
-        "FlyWithLua/Incidents/" .. f.key:lower(),
-        "Incidents: toggle " .. f.label,
-        fn .. "()", "", ""
-    )
 end
 
 for _, f in ipairs(failures) do make_toggle(f) end
@@ -2266,8 +2234,8 @@ function panel.save()
     panel.msg = "Saved: " .. n .. " change(s) in [" .. cfg.active_name .. "]"
 end
 
--- Manual trigger/reset via the existing per-failure toggle (same rules as
--- the key commands: conditions respected unless "Conditions: OFF").
+-- Manual trigger/reset via the per-failure toggle
+-- (conditions respected unless "Conditions: OFF").
 function panel.trigger(f)
     local fn  = _G["incidents_toggle_" .. f.key:lower()]
     local res = fn and fn() or "no toggle"
@@ -2412,11 +2380,6 @@ function incidents_panel_toggle()
     float_wnd_set_onclose(panel.wnd, "incidents_panel_closed")
 end
 
-create_command(
-    "FlyWithLua/Incidents/toggle_panel",
-    "Incidents: open / close control panel",
-    "incidents_panel_toggle()", "", ""
-)
 
 add_macro("xp12 Incidents V4.0: Control Panel", "incidents_panel_toggle()")
 

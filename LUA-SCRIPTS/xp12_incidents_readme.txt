@@ -92,7 +92,6 @@ The display has a fixed header and two sections below:
 Global commands:
   FlyWithLua/Incidents/toggle system       Pause / resume all automatic triggering.
   FlyWithLua/Incidents/reset_profile       Reset all profile-failures.
-  FlyWithLua/Incidents/trigger_all         Trigger all / reset all failures at once.
   FlyWithLua/Incidents/toggle_conditions   Toggle condition enforcement ON/OFF.
                                            When ON: manual triggers respect the
                                            same conditions as auto triggers.
@@ -109,19 +108,6 @@ Global commands:
                                            triggers automatically via external view
                                            (see FUEL_CAP). Drain check also
                                            settable via drain_fuel_tanks command.                                         
-  FlyWithLua/Incidents/toggle_check_fuel_caps   (V4.0) Fuel caps checked ON/OFF.
-                                           Unconditional, no popup. ON blocks
-                                           FUEL_CAP and fixes an active one.
-  FlyWithLua/Incidents/toggle_drain_fuel_tanks  (V4.0) Tanks drained ON/OFF.
-                                           Unconditional, no popup. ON blocks
-                                           FUEL_WATER (expires next sim day) and
-                                           removes active water.
-  FlyWithLua/Incidents/toggle_check_fuel_type   (V4.0) Fuel type checked ON/OFF.
-                                           ON clears FUEL_TYPE pending; OFF
-                                           restores the pending state.
-  FlyWithLua/Incidents/recharge_bat        Recharge battery to 80 % of maximum
-                                           capacity. Alternative to native ground
-                                           power. Popup "Recharged" confirms.                                         
   FlyWithLua/Incidents/overvolt_test       Accelerated overvoltage test — raises
                                            cascade probability to ≈80 % per minute
                                            for all tiers. Test / debug only.
@@ -131,14 +117,12 @@ Global commands:
                                            status display. Guards (green) are always
                                            visible. Default: HIDDEN.                                           
 
-Per-failure commands (one per failure):
-  FlyWithLua/Incidents/<failure_key_lowercase>
-  Example: FlyWithLua/Incidents/eng_fail_1
-  Toggles the failure: triggers if inactive, resets if active.
+Panel only (no commands, V4.0): Recharge battery, Check fuel caps,
+  Drain fuel tanks, Check fuel type, open/close control panel.
 
-  Per-failure commands will only trigger if conditions are met (default).
-  Use toggle conditions to set conditions to OFF.
-  Per-failure will then trigger unconditional.
+Triggering failures:
+  Only via the control panel (see below), there are no failure commands.
+  Reason: FlyWithLua allows max. 250 commands for all scripts together.
 
 
 ==============================================================================
@@ -146,8 +130,8 @@ CONTROL PANEL (V4.0)
 ==============================================================================
 
 Open / close:
-  FLW macro "xp12 Incidents V4.0: Control Panel"  or
-  command   FlyWithLua/Incidents/toggle_panel
+  FLW macro "xp12 Incidents V4.0: Control Panel"
+  (no command: FlyWithLua allows max. 250 commands for all scripts together)
 
 Layout:
   Mode: <mode>  [On/Off]   Profile: <name>  [Reset profile]
@@ -162,7 +146,7 @@ Layout:
     [Arm engine failure]  [Trigger / reset all]  [Conditions: ON / OFF (test)]
     Same groups as block A, but only failures that are ON in the profile.
     Each row: [Trigger] (or [Reset] while active) + label + condition.
-    Works like the per-failure key command: with Conditions ON the failure
+    With Conditions ON the failure
     is NOT triggered if its condition is not met; the result line shows
     e.g. "Eng Fail 1: blocked: condition (engine)". With Conditions OFF
     (test mode) the button triggers immediately.
@@ -573,8 +557,8 @@ on the next session:
   - Warning: When charge drops below 25 % of maximum, "BAT: LOW" appears in
              the status display in orange.
   - Cure:    Connect native ground power (X-Plane handles the charge rate),
-             or use the command FlyWithLua/Incidents/recharge_bat to jump
-             directly to 80 % capacity. Reset profile also resets battery.
+             or use the control panel button "Recharge battery" to
+             jump directly to 80 % capacity. Reset profile also resets battery.
 
 
 ==============================================================================
@@ -1041,7 +1025,7 @@ REP FAILURE MODEL (findings so far):
       (pause, reset profile, fix conditions, restart timer) or via the
       X-Plane failure menu does NOT clear it — REP sets it again.
       Repair only in the REP maintenance system, on the ground, engines off.
-      The random engine failure command works on the B58 and the failure is
+      The random engine failure works on the B58 and the failure is
       kept by REP. A restartable engine failure is therefore not possible on
       the B58.
 
@@ -1072,8 +1056,7 @@ Purpose: training scenario for engine failures where the pilot must not know
 in advance WHICH engine fails, WHEN it fails or HOW. Intended for multi-engine
 aircraft (e.g. Baron 58), but works with every aircraft.
 
-Command (assign to a key or button):
-  FlyWithLua/Incidents/random_engine_failure
+Start: control panel, button "Arm engine failure" (no command).
 
 Operation:
   1. First press: arms the scenario. Popup "ENGINE FAILURE ARMED". Nothing

@@ -99,20 +99,18 @@ end
 -- Nur Flags. Keine Dateioperationen im Command.
 --------------------------------------------------
 
-function fs_start_command()
-    FS_START_REQUEST = true
-    FS_STOP_REQUEST = false
-    FS_STATUS_TEXT = "Flightschool Logger START requested"
+function fs_toggle_command()
+    if FS_LOG_ACTIVE then
+        FS_STOP_REQUEST = true
+        FS_START_REQUEST = false
+        FS_STATUS_TEXT = "Flightschool Logger STOP requested"
+    else
+        FS_START_REQUEST = true
+        FS_STOP_REQUEST = false
+        FS_STATUS_TEXT = "Flightschool Logger START requested"
+    end
     FS_STATUS_UNTIL = fs_time() + 2.0
-    logMsg("[Flightschool Logger] START command received")
-end
-
-function fs_stop_command()
-    FS_STOP_REQUEST = true
-    FS_START_REQUEST = false
-    FS_STATUS_TEXT = "Flightschool Logger STOP requested"
-    FS_STATUS_UNTIL = fs_time() + 2.0
-    logMsg("[Flightschool Logger] STOP command received")
+    logMsg("[Flightschool Logger] TOGGLE command received")
 end
 
 --------------------------------------------------
@@ -387,18 +385,9 @@ end
 --------------------------------------------------
 
 create_command(
-    "FlyWithLua/Flightschool/StartTelemetryLogger",
-    "Starts logging Flightschool telemetry",
-    "fs_start_command()",
-    "",
-    ""
-)
-
-
-create_command(
-    "FlyWithLua/Flightschool/StopTelemetryLogger",
-    "Stops logging Flightschool telemetry",
-    "fs_stop_command()",
+    "FlyWithLua/Flightschool/ToggleTelemetryLogger",
+    "Starts/stops logging Flightschool telemetry",
+    "fs_toggle_command()",
     "",
     ""
 )
