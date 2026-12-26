@@ -1,4 +1,4 @@
-xp12_incidents_v3_1.lua — Reference Documentation (Version 3.1)
+xp12_incidents_v4_0.lua — Reference Documentation (Version 4.0)
 ==============================================================
 
 OVERVIEW
@@ -72,7 +72,10 @@ The display has a fixed header and two sections below:
     Active failures (red) and threat warnings (orange). Hidden by default
     so the pilot cannot see what is lurking. Toggle with:
       FlyWithLua/Incidents/toggle_threats
-    Popup and status line confirm current state.
+    Status line confirms current state (no popup since V4.0).
+
+  ENGINE FAILURE: ARMED (always visible when armed, orange, V4.0)
+    Shown while a random engine failure is armed. The fire time stays hidden.
       "FUEL TYPE: PENDING"    (orange) Refueling detected — FUEL_TYPE possible.
       "BAT: LOW"              (orange) Battery charge below 25 % of maximum.
 
@@ -81,6 +84,9 @@ The display has a fixed header and two sections below:
     threats visibility setting.
       "FUEL CAPS: CHECKED"  Cap check done — FUEL_CAP blocked.
       "FUEL TANKS: DRAINED" Drain check done — FUEL_WATER blocked.
+      "FUEL TYPE: CHECKED"  Fuel type checked after refueling — FUEL_TYPE
+                            no longer pending (V4.0). Cleared by the next
+                            refueling or when airborne.
       "DOOR 1/2: LATCHED"   Door latch guard active.
 
 Global commands:
@@ -103,6 +109,16 @@ Global commands:
                                            triggers automatically via external view
                                            (see FUEL_CAP). Drain check also
                                            settable via drain_fuel_tanks command.                                         
+  FlyWithLua/Incidents/toggle_check_fuel_caps   (V4.0) Fuel caps checked ON/OFF.
+                                           Unconditional, no popup. ON blocks
+                                           FUEL_CAP and fixes an active one.
+  FlyWithLua/Incidents/toggle_drain_fuel_tanks  (V4.0) Tanks drained ON/OFF.
+                                           Unconditional, no popup. ON blocks
+                                           FUEL_WATER (expires next sim day) and
+                                           removes active water.
+  FlyWithLua/Incidents/toggle_check_fuel_type   (V4.0) Fuel type checked ON/OFF.
+                                           ON clears FUEL_TYPE pending; OFF
+                                           restores the pending state.
   FlyWithLua/Incidents/recharge_bat        Recharge battery to 80 % of maximum
                                            capacity. Alternative to native ground
                                            power. Popup "Recharged" confirms.                                         
@@ -123,6 +139,57 @@ Per-failure commands (one per failure):
   Per-failure commands will only trigger if conditions are met (default).
   Use toggle conditions to set conditions to OFF.
   Per-failure will then trigger unconditional.
+
+
+==============================================================================
+CONTROL PANEL (V4.0)
+==============================================================================
+
+Open / close:
+  FLW macro "xp12 Incidents V4.0: Control Panel"  or
+  command   FlyWithLua/Incidents/toggle_panel
+
+Layout:
+  Mode: <mode>  [On/Off]   Profile: <name>  [Reset profile]
+  [Status: ON/OFF]  [Threats: VISIBLE/HIDDEN]
+  ------------------------------------------------------------
+  [Latch doors]  [Recharge battery]
+  [Check fuel caps]  [Drain fuel tanks]  [Check fuel type]   (toggles, label
+                                                             shows state)
+  Block A — failures ON/OFF for the profile (see below)
+  ------------------------------------------------------------
+  Block B — manual trigger:
+    [Arm engine failure]  [Trigger / reset all]  [Conditions: ON / OFF (test)]
+    Same groups as block A, but only failures that are ON in the profile.
+    Each row: [Trigger] (or [Reset] while active) + label + condition.
+    Works like the per-failure key command: with Conditions ON the failure
+    is NOT triggered if its condition is not met; the result line shows
+    e.g. "Eng Fail 1: blocked: condition (engine)". With Conditions OFF
+    (test mode) the button triggers immediately.
+    "ACTIVE" marker is refreshed at most once per second.
+
+Block A — failures ON/OFF for the ACTIVE profile:
+  Failures grouped by section (ENVIRONMENT, ENGINES, ...). Each group can
+  be expanded; "All ON" / "All OFF" per group, one checkbox per failure.
+  Changed but unsaved entries are marked with "*".
+  Nothing is written until "Save (n)" is pressed. "Discard" or closing the
+  window drops unsaved changes.
+
+  On Save:
+    - Only the affected lines in the active profile section of
+      xp12_incidents_config.txt are changed. Comments, order and other
+      profiles stay untouched. Previous file → xp12_incidents_config_backup.txt
+    - OFF:  value becomes OFF. A numeric MTBF is kept as "# was <n>".
+    - ON:   "# was <n>" is restored if present, otherwise the [DEFAULT]
+            value (if not OFF), otherwise DEFAULT.
+    - Key not yet in the profile: new line added below the profile's
+      matching "# ---- <GROUP>" header (or after its last entry).
+    - Config is reloaded at once. Active failures switched OFF are reset.
+  No matching aircraft profile → changes go to [DEFAULT] (all aircraft);
+  the panel shows a warning.
+
+Load: the window costs nothing while closed. While open, the failure list
+is built once (on open, after save, on aircraft change), not per frame.
 
 
 ==============================================================================
