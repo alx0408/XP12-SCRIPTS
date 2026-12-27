@@ -23,6 +23,13 @@
 --      LP_Ignition_..._Fuel_Sel_LEFT / _RIGHT (SR22), LP_Fan_UP_DOWN,
 --      LP_Ignition_1_DOWN_Tank_LEFT / LP_Ignition_1_UP_Tank_RIGHT.
 --      Added: LP_Autopilot_FD_toggle (short = autopilot, long = flight director).
+--      LP_Oxy_ON_OFF: long press = crew oxygen toggle, short press = no action
+--      (function of the removed LP_Oxy_toggle; command name unchanged).
+--      Removed: LP_NAV1_NAV2_monitor, LP_MKR_toggle, LP_ADF1_monitor_MKR
+--      (now Shift + native command in the key profiles).
+--      Removed: LP_TKS_OFF_ON, LP_TKS_NORM_HIGH, LP_TKS_Pump_OFF_MAN,
+--      LP_Window_Heat_OFF_ON. Replaced by SR22_TKS_toggle,
+--      SR22_TKS_Norm_High_toggle, TKS_Pump_toggle, Window_Heat_toggle.
 
 ---------------------------------------------------------------------
 -- GLOBAL STATE
@@ -545,6 +552,84 @@ create_command(
 )
 
 ---------------------------------------------------------------------
+-- ICE PROTECTION TOGGLES
+---------------------------------------------------------------------
+-- Read the switch state, then fire the matching ON or OFF command.
+-- State not readable = nothing happens.
+
+function ice_toggle(state, cmd_off, cmd_on)
+    local v = get(state)
+    if type(v) ~= "number" then return end
+    if v ~= 0 then
+        command_once(cmd_off)
+    else
+        command_once(cmd_on)
+    end
+end
+
+-- SR22 only: TKS OFF / ON
+function sr22_tks_toggle()
+    if AIRCRAFT_PROFILE ~= "SR22" then return end
+    ice_toggle("laminar/sr22/switch/ice_protect",
+               "laminar/sr22/switch/ice_protect_off",
+               "laminar/sr22/switch/ice_protect_on")
+end
+
+-- SR22 only: TKS NORM / HIGH
+function sr22_tks_norm_high_toggle()
+    if AIRCRAFT_PROFILE ~= "SR22" then return end
+    ice_toggle("laminar/sr22/switch/ice_norm_high",
+               "laminar/sr22/switch/ice_protect_norm",
+               "laminar/sr22/switch/ice_protect_high")
+end
+
+-- all aircraft: TKS backup pump OFF / MAN
+function tks_pump_toggle()
+    ice_toggle("sim/cockpit2/ice/tks_backup_pump",
+               "sim/ice/tks_bkup_off",
+               "sim/ice/tks_bkup_on")
+end
+
+-- all aircraft: window heat OFF / ON
+function window_heat_toggle()
+    ice_toggle("sim/cockpit2/ice/ice_window_heat_on",
+               "sim/ice/window_heat_off",
+               "sim/ice/window_heat_on")
+end
+
+create_command(
+    "FlyWithLua/AircraftCommands/SR22_TKS_toggle",
+    "SR22: TKS ON/OFF toggle",
+    "sr22_tks_toggle()",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/SR22_TKS_Norm_High_toggle",
+    "SR22: TKS NORM/HIGH toggle",
+    "sr22_tks_norm_high_toggle()",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/TKS_Pump_toggle",
+    "TKS backup pump OFF/MAN toggle",
+    "tks_pump_toggle()",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/Window_Heat_toggle",
+    "Window heat ON/OFF toggle",
+    "window_heat_toggle()",
+    "",
+    ""
+)
+
+---------------------------------------------------------------------
 -- LONG-PRESS COMMANDS
 ---------------------------------------------------------------------
 -- Short press (< LP_HOLD s): 'short' command fires on key release.
@@ -564,10 +649,6 @@ LP_HOLD = 1.0
 
 LP_DEFS = {
     -- id                    short command                          long command
-    TKS_PUMP         = { short = "sim/ice/tks_bkup_off",                 long = "sim/ice/tks_bkup_on",
-                         name = "LP_TKS_Pump_OFF_MAN",       desc = "- Long: TKS backup pump MAN" },
-    WINDOW_HEAT      = { short = "sim/ice/window_heat_off",              long = "sim/ice/window_heat_on",
-                         name = "LP_Window_Heat_OFF_ON",      desc = "- Long: window heat ON" },
     BATTERIES        = { short = function() batteries_set(1) end,        long = function() batteries_set(0) end,
                          name = "LP_Batteries_toggle",          desc = "- Short: batteries 1 + 2 ON / Long: batteries 1 + 2 OFF" },
     GEN1             = { short = "sim/electrical/generator_1_on",        long = "sim/electrical/generator_1_off",
@@ -580,16 +661,10 @@ LP_DEFS = {
                          name = "LP_COM1_monitor_transmit",   desc = "- Long: COM1 transmit" },
     COM2             = { short = "sim/audio_panel/monitor_audio_com2",   long = "sim/audio_panel/transmit_audio_com2",
                          name = "LP_COM2_monitor_transmit",   desc = "- Long: COM2 transmit" },
-    NAV1_NAV2        = { short = "sim/audio_panel/monitor_audio_nav1",   long = "sim/audio_panel/monitor_audio_nav2",
-                         name = "LP_NAV1_NAV2_monitor",       desc = "- Long: NAV2 monitor" },
-    MKR              = { short = "",                                     long = "sim/audio_panel/monitor_audio_mkr",
-                         name = "LP_MKR_toggle",              desc = "- Long: marker audio toggle" },
-    ADF1_MKR         = { short = "sim/audio_panel/monitor_audio_adf1",   long = "sim/audio_panel/monitor_audio_mkr",
-                         name = "LP_ADF1_monitor_MKR",        desc = "- Long: marker audio toggle" },
     AP_FD            = { short = "sim/autopilot/servos_toggle",          long = "sim/autopilot/fdir_toggle",
                          name = "LP_Autopilot_FD_toggle",     desc = "- Short: autopilot toggle / Long: flight director toggle" },
-    OXY              = { short = "sim/oxy/crew_valve_on",                long = "sim/oxy/crew_valve_off",
-                         name = "LP_Oxy_ON_OFF",              desc = "- Long: crew oxygen OFF" },
+    OXY              = { short = "",                                     long = "sim/oxy/crew_valve_toggle",
+                         name = "LP_Oxy_ON_OFF",              desc = "- Long: crew oxygen toggle" },
     PARACHUTE        = { short = "",                                     long = "sim/flight_controls/deploy_parachute",
                          name = "LP_Deploy_Parachute",          desc = "- Long: deploy parachute" },
     XCL_LIST         = { short = "bgood/xchecklist/next_checklist",      long = "bgood/xchecklist/prev_checklist",
@@ -600,19 +675,6 @@ LP_DEFS = {
     CROSS_TIE        = { short = "sim/electrical/cross_tie_on",          long = "sim/electrical/cross_tie_off",
                          name = "LP_Cross_Tie_ON_OFF",        desc = "- Long: cross tie OFF (C172: avionics bus 2 OFF)" },
 }
-
----------------------------------------------------------------------
--- LONG-PRESS: SR22 ONLY (laminar/sr22 commands)
----------------------------------------------------------------------
-
-LP_DEFS.TKS_OFF_ON    = { short = "laminar/sr22/switch/ice_protect_off",  long = "laminar/sr22/switch/ice_protect_on",
-                          short_profile = "SR22", long_profile = "SR22",
-                          name = "LP_TKS_OFF_ON",      desc = "- Long: TKS ON (SR22)" }
-LP_DEFS.TKS_NORM_HIGH = { short = "laminar/sr22/switch/ice_protect_norm", long = "laminar/sr22/switch/ice_protect_high",
-                          short_profile = "SR22", long_profile = "SR22",
-                          name = "LP_TKS_NORM_HIGH",   desc = "- Long: TKS HIGH (SR22)" }
-
-
 
 ---------------------------------------------------------------------
 -- LONG-PRESS: HANDLERS
