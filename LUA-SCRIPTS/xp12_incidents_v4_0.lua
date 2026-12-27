@@ -11,7 +11,7 @@
 --      Layout: Mode | On/Off | Profile | Reset profile
 --              Status | Active Failures/Threats
 --              ----
---              Latch doors | Recharge battery
+--              Latch doors | Recharge battery | Overvolt test
 --              Block A: failures ON/OFF for the profile (saved to config)
 --              ----
 --              Block B: manual trigger — Arm engine failure | Trigger/reset
@@ -43,8 +43,17 @@
 --        Check fuel caps   (blocks FUEL_CAP)
 --        Drain fuel tanks  (blocks FUEL_WATER)
 --        Check fuel type   (clears FUEL_TYPE pending)
---      Existing commands (fuelcap_check, drain_fuel_tanks) unchanged.
---    - Command recharge_bat removed (panel button instead).
+--    - Commands removed (FlyWithLua 250-command limit): recharge_bat,
+--      toggle_system, reset_profile, toggle_status, fuelcap_check,
+--      latch_all_doors, overvolt_test, drain_fuel_tanks,
+--      toggle_conditions, toggle_threats. Only toggle_panel remains;
+--      everything else via the control panel. The functions
+--      incidents_fuelcap_check (caps + drain together) and
+--      incidents_drain_fuel_tanks (ext. view + engine off) deleted:
+--      caps and drain are separate checks, each with its own panel
+--      button. Fuel caps are still checked automatically by an external
+--      view on the ground with engines off.
+--    - Panel row 3: new button "Overvolt test: ON/OFF".
 --    - Failures are triggered via the control panel only: per-failure
 --      commands, trigger_all and random_engine_failure removed
 --      (FlyWithLua limit: 250 commands for all scripts together).
@@ -249,7 +258,7 @@ local overvolt_last = 0
 
 -- Fuel cap preflight check state
 local fuel_cap_check_done   = false  -- true: external-view check done, FUEL_CAP blocked
-local fuel_drain_check_done = false  -- true: drain command done in ext view, FUEL_WATER blocked
+local fuel_drain_check_done = false  -- true: tanks drained (panel button), FUEL_WATER blocked
 local fuel_drain_check_day = nil   -- sim day (local_date_days) when drain check was performed; nil = not done
 local fuel_type_pending     = false  -- true: refueling detected, FUEL_TYPE can trigger while on ground
 local fuel_type_checked     = false  -- V4.0: true: fuel type checked after refueling (clears pending); reset on refuel / airborne
@@ -1581,11 +1590,6 @@ function incidents_toggle()
     inc_trigger_popup(system_paused and "-- PAUSED --" or "-- ACTIVE --")
 end
 
-create_command(
-    "FlyWithLua/Incidents/toggle_system",
-    "Incidents: toggle system ON/OFF",
-    "incidents_toggle()", "", ""
-)
 
 function incidents_reset_profile()
     local was_enabled = memory_enabled
@@ -1604,11 +1608,6 @@ function incidents_reset_profile()
     inc_trigger_popup("-- PROFILE RESET --")
 end
 
-create_command(
-    "FlyWithLua/Incidents/reset_profile",
-    "Incidents: reset profile",
-    "incidents_reset_profile()", "", ""
-)
 
 
 function incidents_trigger_all()
@@ -1636,29 +1635,6 @@ function incidents_toggle_status()
     incidents_show_status = not incidents_show_status
 end
 
-create_command(
-    "FlyWithLua/Incidents/toggle_status",
-    "Incidents: toggle status display",
-    "incidents_toggle_status()", "", ""
-)
-
-function incidents_fuelcap_check()
-    local new_state = not fuel_cap_check_done
-    fuel_cap_check_done   = new_state
-    fuel_drain_check_done = new_state
-    if new_state then
-        fuel_drain_check_day = _ref_sim_day and XPLMGetDatai(_ref_sim_day) or nil
-    else
-        fuel_drain_check_day = nil
-    end
-    save_memory()
-end
-
-create_command(
-    "FlyWithLua/Incidents/fuelcap_check",
-    "Incidents: toggle fuel cap and drain preflight checks on/off",
-    "incidents_fuelcap_check()", "", ""
-)
 
 function incidents_latch_all_doors()
     local all_latched = true
@@ -1679,22 +1655,12 @@ function incidents_latch_all_doors()
     end
 end
 
-create_command(
-    "FlyWithLua/Incidents/latch_all_doors",
-    "Incidents: toggle latch all available doors",
-    "incidents_latch_all_doors()", "", ""
-)
 
 -- ---- Overvolt test mode ------------------------------------
 function incidents_overvolt_test()
     overvolt_routine.test = not overvolt_routine.test
 end
 
-create_command(
-    "FlyWithLua/Incidents/overvolt_test",
-    "Incidents: toggle overvolt test mode (80%/min for all tiers)",
-    "incidents_overvolt_test()", "", ""
-)
 
 -- ---- Recharge battery -------------------------------------
 function incidents_recharge_bat()
@@ -1708,24 +1674,6 @@ function incidents_recharge_bat()
     inc_trigger_popup("RECHARGED")
 end
 
-
--- ---- Fuel drain preflight check ---------------------------
-function incidents_drain_fuel_tanks()
-    if airborne() or engine_on() then return end
-    if not (_ref_view_ext and XPLMGetDatai(_ref_view_ext) == 1) then return end
-    fuel_drain_check_day  = _ref_sim_day and XPLMGetDatai(_ref_sim_day) or nil
-    fuel_drain_check_done = true
-    local fw = find_failure("FUEL_WATER")
-    if fw and failure_is_active(fw) then reset_failure(fw) end
-    inc_trigger_popup("FUEL TANKS DRAINED")
-    save_memory()
-end
-
-create_command(
-    "FlyWithLua/Incidents/drain_fuel_tanks",
-    "Incidents: drain fuel tanks preflight check (outside view, engine off)",
-    "incidents_drain_fuel_tanks()", "", ""
-)
 
 -- ---- V4.0: separate preflight guard toggles ---------------
 -- Unconditional on/off switches (no view / engine requirement), no popup —
@@ -1780,21 +1728,11 @@ function incidents_toggle_conditions()
     conditions_enforced = not conditions_enforced
 end
 
-create_command(
-    "FlyWithLua/Incidents/toggle_conditions",
-    "Incidents: toggle condition enforcement for manual toggles",
-    "incidents_toggle_conditions()", "", ""
-)
 
 function incidents_toggle_threats()
     threats_visible = not threats_visible   -- V4.0: no popup (state visible in status + panel)
 end
 
-create_command(
-    "FlyWithLua/Incidents/toggle_threats",
-    "Incidents: show / hide threats and failures in status display",
-    "incidents_toggle_threats()", "", ""
-)
 
 -- ---- Per-failure toggle ------------------------------------
 -- Control panel only, no commands: FlyWithLua allows max. 250 commands in total.
@@ -2286,6 +2224,8 @@ function incidents_panel_build(_, _, _)   -- (wnd, x, y) unused
     if imgui.Button("Latch doors") then incidents_latch_all_doors() end
     imgui.SameLine()
     if imgui.Button("Recharge battery") then incidents_recharge_bat() end
+    imgui.SameLine()
+    if imgui.Button(overvolt_routine.test and "Overvolt test: ON" or "Overvolt test: OFF") then incidents_overvolt_test() end
 
     -- row 4: preflight guard toggles
     if imgui.Button(fuel_cap_check_done   and "Fuel caps: CHECKED"  or "Check fuel caps")   then incidents_toggle_check_fuel_caps();  panel.active_t = 0 end

@@ -53,10 +53,9 @@ Popups (shown for 5 seconds in the status overlay area):
   "-- PROFILE RESET --"
   "-- ALL TRIGGERED --" / "-- ALL RESET --"
   "TANK CAP CHECKED"
-  "FUEL TANK DRAINED"
   "DOOR 1 LATCHED" / "DOOR 2 LATCHED" / "DOORS LATCHED"
   
-Status display can be toggled via FLW-macro or assigned key.
+Status display can be toggled via the control panel button "Status".
 The display has a fixed header and two sections below:
 
   Header (always visible, white):
@@ -67,11 +66,12 @@ The display has a fixed header and two sections below:
   OVERVOLTAGE TEST MODE (always visible when active, orange)
     Shown directly below the header whenever overvolt test mode is armed,
     regardless of the threats visibility setting. No popup is shown.
+    Switched with the control panel button "Overvolt test: ON/OFF" (V4.0).
 
   THREATS + FAILURES (above guards, toggleable)
     Active failures (red) and threat warnings (orange). Hidden by default
-    so the pilot cannot see what is lurking. Toggle with:
-      FlyWithLua/Incidents/toggle_threats
+    so the pilot cannot see what is lurking. Toggle with the
+      control panel button "Active Failures/Threats"
     Status line confirms current state (no popup since V4.0).
 
   ENGINE FAILURE: ARMED (always visible when armed, orange, V4.0)
@@ -89,37 +89,15 @@ The display has a fixed header and two sections below:
                             refueling or when airborne.
       "DOOR 1/2: LATCHED"   Door latch guard active.
 
-Global commands:
-  FlyWithLua/Incidents/toggle system       Pause / resume all automatic triggering.
-  FlyWithLua/Incidents/reset_profile       Reset all profile-failures.
-  FlyWithLua/Incidents/toggle_conditions   Toggle condition enforcement ON/OFF.
-                                           When ON: manual triggers respect the
-                                           same conditions as auto triggers.
-  FlyWithLua/Incidents/latch_all_doors     Latch all available doors. Toggle:
-                                           if all already latched, unlatches all.
-  FlyWithLua/Incidents/drain_fuel_tanks    Fuel drain preflight check. Only works
-                                           in external view with engine off.
-                                           Blocks FUEL_WATER for that flight.
-                                           Records the sim date (local_date_days).
-                                           Expires the next sim day.
-  FlyWithLua/Incidents/fuelcap_check       Toggle fuel cap AND drain preflight
-                                           checks on/off together. Both guards set
-                                           or cleared in sync. Cap check also
-                                           triggers automatically via external view
-                                           (see FUEL_CAP). Drain check also
-                                           settable via drain_fuel_tanks command.                                         
-  FlyWithLua/Incidents/overvolt_test       Accelerated overvoltage test — raises
-                                           cascade probability to ≈80 % per minute
-                                           for all tiers. Test / debug only.
-                                           Active state shown in status display
-                                           (orange, always visible). No popup.
-  FlyWithLua/Incidents/toggle_threats      Show / hide threats and failures in the
-                                           status display. Guards (green) are always
-                                           visible. Default: HIDDEN.                                           
-  FlyWithLua/Incidents/toggle_panel        Open / close the control panel (V4.0).
-
-Panel only (no commands, V4.0): Recharge battery, Check fuel caps,
-  Drain fuel tanks, Check fuel type.
+Commands (V4.0):
+  FlyWithLua/Incidents/toggle_panel        Open / close the control panel.
+  This is the only command. All other functions (system on/off, reset
+  profile, status, threats, conditions, latch doors, recharge battery,
+  overvolt test, check fuel caps, drain fuel tanks, check fuel type) are
+  panel buttons.
+  Reason: FlyWithLua allows max. 250 commands for all scripts together.
+  Fuel caps and drain are separate checks: checking the caps does NOT
+  set the drain check.
 
 Triggering failures:
   Only via the control panel (see below), there are no failure commands.
@@ -138,7 +116,7 @@ Layout:
   Mode: <mode>  [On/Off]   Profile: <name>  [Reset profile]
   [Status: ON/OFF]  [Active Failures/Threats: ON/OFF]
   ------------------------------------------------------------
-  [Latch doors]  [Recharge battery]
+  [Latch doors]  [Recharge battery]  [Overvolt test: ON/OFF]
   [Check fuel caps]  [Drain fuel tanks]  [Check fuel type]   (toggles, label
                                                              shows state)
   Block A — failures ON/OFF for the profile (see below)
@@ -334,6 +312,8 @@ Prevention:
            The check is invalidated if fuel quantity rises by more than 1 kg
            compared to the last engine-off snapshot (refueling detected).
            Refueling is detected continuously while parked with engine off.
+           Alternatively: control panel button "Check fuel caps" (V4.0,
+           works in any view). Does not set the drain check (FUEL_WATER).
 
 FUEL_WATER
 ----------
@@ -341,11 +321,12 @@ Effect:    Water contamination in fuel. Engine may run for a few seconds after
            start but will not sustain operation and will not restart.
 Condition: On the ground, engine off (ground_engine_off).
 Prevention:
-           Fuel drain check: switch to any external view with engine off, then
-           use the command FlyWithLua/Incidents/drain_fuel_tanks. The script
-           confirms with a popup "FUEL TANKS DRAINED" and shows "FUEL TANKS: DRAINED"
-           in the status display. The check records the sim date (local_date_days)
-           and expires the next sim day — independent of refueling.
+           Fuel drain check: use the control panel button "Drain fuel tanks"
+           (V4.0: the command drain_fuel_tanks no longer exists; the panel
+           button works in any view, no engine-off requirement). The status
+           display shows "FUEL TANKS: DRAINED". The check records the sim
+           date (local_date_days) and expires the next sim day — independent
+           of refueling.
 Note:      Does not work on the B58 (SimCoders REP).
 
 FUEL_TYPE
@@ -1039,7 +1020,7 @@ REP FAILURE MODEL (findings so far):
       component as OK, but it is still failed, because this script's memory
       file keeps it and sets it again at every load.
       Repair only in this script: toggle the failure off or use
-      FlyWithLua/Incidents/reset_profile.
+      the control panel button "Reset profile".
 
     If a failure persists although REP maintenance shows the component as OK,
     it is kind 2 — reset it in the incident script.
