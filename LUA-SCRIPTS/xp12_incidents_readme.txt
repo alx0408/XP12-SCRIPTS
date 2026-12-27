@@ -116,9 +116,10 @@ Global commands:
   FlyWithLua/Incidents/toggle_threats      Show / hide threats and failures in the
                                            status display. Guards (green) are always
                                            visible. Default: HIDDEN.                                           
+  FlyWithLua/Incidents/toggle_panel        Open / close the control panel (V4.0).
 
 Panel only (no commands, V4.0): Recharge battery, Check fuel caps,
-  Drain fuel tanks, Check fuel type, open/close control panel.
+  Drain fuel tanks, Check fuel type.
 
 Triggering failures:
   Only via the control panel (see below), there are no failure commands.
@@ -130,8 +131,8 @@ CONTROL PANEL (V4.0)
 ==============================================================================
 
 Open / close:
-  FLW macro "xp12 Incidents V4.0: Control Panel"
-  (no command: FlyWithLua allows max. 250 commands for all scripts together)
+  FLW macro "xp12 Incidents V4.0: Control Panel"  or
+  command   FlyWithLua/Incidents/toggle_panel
 
 Layout:
   Mode: <mode>  [On/Off]   Profile: <name>  [Reset profile]

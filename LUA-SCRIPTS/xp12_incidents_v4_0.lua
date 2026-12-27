@@ -6,7 +6,8 @@
 --
 --  V4.0 changes over V3.2:
 --    - Control panel window (section [5b]).
---      Open/close: macro "xp12 Incidents V4.0: Control Panel".
+--      Open/close: macro "xp12 Incidents V4.0: Control Panel" or
+--      command FlyWithLua/Incidents/toggle_panel.
 --      Layout: Mode | On/Off | Profile | Reset profile
 --              Status | Threats
 --              ----
@@ -40,8 +41,7 @@
 --        Drain fuel tanks  (blocks FUEL_WATER)
 --        Check fuel type   (clears FUEL_TYPE pending)
 --      Existing commands (fuelcap_check, drain_fuel_tanks) unchanged.
---    - Commands recharge_bat and toggle_panel removed (panel button /
---      macro instead).
+--    - Command recharge_bat removed (panel button instead).
 --    - Failures are triggered via the control panel only: per-failure
 --      commands, trigger_all and random_engine_failure removed
 --      (FlyWithLua limit: 250 commands for all scripts together).
@@ -2380,6 +2380,11 @@ function incidents_panel_toggle()
     float_wnd_set_onclose(panel.wnd, "incidents_panel_closed")
 end
 
+create_command(
+    "FlyWithLua/Incidents/toggle_panel",
+    "Incidents: open / close control panel",
+    "incidents_panel_toggle()", "", ""
+)
 
 add_macro("xp12 Incidents V4.0: Control Panel", "incidents_panel_toggle()")
 

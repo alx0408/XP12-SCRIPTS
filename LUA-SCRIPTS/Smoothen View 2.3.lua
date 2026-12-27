@@ -133,7 +133,7 @@ end
 -- Guard against duplicate-command errors on Reload Scripts.
 if not _G.__smoothview4way_cmds_created then
     -- 4-way hat commands
-    -- Commands: FlyWithLua/smoothview/hat_2 / _4 / _6 / _08
+    -- Commands: FlyWithLua/smoothview/hat_2 / _4 / _6 / _8
 
     -- Down (2)
     mk("FlyWithLua/smoothview/hat_2",  "SmoothView: D  -> QuickLook 2", "D")
@@ -145,7 +145,7 @@ if not _G.__smoothview4way_cmds_created then
     mk("FlyWithLua/smoothview/hat_6",  "SmoothView: R  -> QuickLook 6", "R")
 
     -- Up (8)
-    mk("FlyWithLua/smoothview/hat_08", "SmoothView: U  -> QuickLook 8", "U")
+    mk("FlyWithLua/smoothview/hat_8",  "SmoothView: U  -> QuickLook 8", "U")
 
     _G.__smoothview4way_cmds_created = true
 end
