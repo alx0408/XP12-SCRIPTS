@@ -30,6 +30,12 @@
 --      Removed: LP_TKS_OFF_ON, LP_TKS_NORM_HIGH, LP_TKS_Pump_OFF_MAN,
 --      LP_Window_Heat_OFF_ON. Replaced by SR22_TKS_toggle,
 --      SR22_TKS_Norm_High_toggle, TKS_Pump_toggle, Window_Heat_toggle.
+--      Added: XPDR_OFF / _STBY / _ON / _ALT / _IDENT for a rotary switch
+--      (all aircraft; PA-18 and Stinson L-5 turn the cockpit knob stepwise).
+--      Added: Fuel_Sel_UP / _DOWN / _OFF (C172, PA-18, Stinson L-5).
+--      Added: C172_Dimmer_up / _down / _select_hold and
+--      C172_Pilot_ / C172_Copilot_Flood_Light_ON / _OFF
+--      (these also work in the PA-18 and Stinson L-5).
 
 ---------------------------------------------------------------------
 -- GLOBAL STATE
@@ -88,6 +94,10 @@ function identify_aircraft()
         AIRCRAFT_PROFILE = "BE58"
     elseif icao == "A20N" then
         AIRCRAFT_PROFILE = "A20N"
+    elseif icao == "PA18" then
+        AIRCRAFT_PROFILE = "PA18"
+    elseif icao == "L5" then
+        AIRCRAFT_PROFILE = "L5"
     end
 end
 
@@ -286,6 +296,273 @@ create_command(
 
 
 ---------------------------------------------------------------------
+-- TRANSPONDER ROTARY SWITCH -- ALL AIRCRAFT
+---------------------------------------------------------------------
+-- One command per switch position: OFF, STBY, ON, ALT, IDENT.
+-- Default: the native X-Plane command is passed on.
+-- PA-18 and Stinson L-5: the native mode commands do not move the cockpit
+-- knob. There the knob is turned with transponder_up / _dn (same commands
+-- as a mouse click) until it shows the selected position.
+-- PA-18: the knob has its own read-only dataref (Laminar xlua script).
+-- L-5:   the knob shows the real mode; if up / dn do not lead to the
+--        selected position, the mode is written directly.
+
+XPDR_MODE_REF  = "sim/cockpit2/radios/actuators/transponder_mode"
+XPDR_STEP_TIME = 0.15      -- seconds between two knob steps
+XPDR_MAX_STEPS = 8         -- safety limit per switch movement
+
+-- mode values: 0 = off, 1 = standby, 2 = on, 3 = alt
+XPDR_NATIVE = {
+    [0] = "sim/transponder/transponder_off",
+    [1] = "sim/transponder/transponder_standby",
+    [2] = "sim/transponder/transponder_on",
+    [3] = "sim/transponder/transponder_alt",
+}
+
+XPDR_KNOBS = {
+    PA18 = { ref = "laminar/pa18/transponder/mode", direct_write = false },
+    L5   = { ref = XPDR_MODE_REF,                   direct_write = true  },
+}
+
+XPDR_TARGET    = nil       -- selected mode, nil = nothing to do
+XPDR_IDENT     = false     -- send ident when the target is reached
+XPDR_STEPS     = 0
+XPDR_LAST_POS  = nil       -- knob position before the last step
+XPDR_LAST_DIR  = 0         -- direction of the last step
+XPDR_WRITTEN   = false     -- direct write already tried
+XPDR_NEXT_TIME = 0
+
+function xpdr_select(mode, ident)
+    if XPDR_KNOBS[AIRCRAFT_PROFILE] == nil then
+        XPDR_TARGET = nil
+        if ident then
+            command_once("sim/transponder/transponder_ident")
+        else
+            command_once(XPDR_NATIVE[mode])
+        end
+        return
+    end
+    -- a running movement simply gets the new target
+    XPDR_TARGET   = mode
+    XPDR_IDENT    = ident
+    XPDR_STEPS    = 0
+    XPDR_LAST_POS = nil
+    XPDR_LAST_DIR = 0
+    XPDR_WRITTEN  = false
+end
+
+function xpdr_tick()
+    if XPDR_TARGET == nil then return end
+
+    local knob = XPDR_KNOBS[AIRCRAFT_PROFILE]
+    if knob == nil then            -- aircraft changed in the meantime
+        XPDR_TARGET = nil
+        return
+    end
+
+    local now = os.clock()
+    if now < XPDR_NEXT_TIME then return end
+    XPDR_NEXT_TIME = now + XPDR_STEP_TIME
+
+    local pos = get(knob.ref)
+    if type(pos) ~= "number" then
+        logMsg("AC Commands: transponder knob not readable: " .. knob.ref)
+        command_once(XPDR_NATIVE[XPDR_TARGET])
+        XPDR_TARGET = nil
+        return
+    end
+    pos = math.floor(pos + 0.5)
+
+    -- target reached
+    if pos == XPDR_TARGET then
+        -- PA-18: knob is right, but the real mode may still differ
+        if get(XPDR_MODE_REF) ~= XPDR_TARGET then
+            command_once(XPDR_NATIVE[XPDR_TARGET])
+        end
+        if XPDR_IDENT then
+            command_once("sim/transponder/transponder_ident")
+        end
+        XPDR_TARGET = nil
+        return
+    end
+
+    -- stuck (no change), stepped past the target, or too many steps
+    local dir = (pos < XPDR_TARGET) and 1 or -1
+    local failed = pos == XPDR_LAST_POS
+        or (XPDR_LAST_DIR ~= 0 and dir ~= XPDR_LAST_DIR)
+        or XPDR_STEPS >= XPDR_MAX_STEPS
+
+    if failed then
+        if knob.direct_write and not XPDR_WRITTEN then
+            XPDR_WRITTEN = true
+            set(knob.ref, XPDR_TARGET)
+        else
+            logMsg("AC Commands: transponder knob stays at " .. pos ..
+                   ", selected " .. XPDR_TARGET)
+            XPDR_TARGET = nil
+        end
+        return
+    end
+
+    XPDR_LAST_POS = pos
+    XPDR_LAST_DIR = dir
+    XPDR_STEPS    = XPDR_STEPS + 1
+    if dir > 0 then
+        command_once("sim/transponder/transponder_up")
+    else
+        command_once("sim/transponder/transponder_dn")
+    end
+end
+
+do_every_frame("xpdr_tick()")
+
+create_command(
+    "FlyWithLua/AircraftCommands/XPDR_OFF",
+    "Transponder switch: OFF",
+    "xpdr_select(0, false)",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/XPDR_STBY",
+    "Transponder switch: STANDBY",
+    "xpdr_select(1, false)",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/XPDR_ON",
+    "Transponder switch: ON",
+    "xpdr_select(2, false)",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/XPDR_ALT",
+    "Transponder switch: ALT",
+    "xpdr_select(3, false)",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/XPDR_IDENT",
+    "Transponder switch: IDENT (PA-18, L-5: knob to ALT first)",
+    "xpdr_select(3, true)",
+    "",
+    ""
+)
+
+---------------------------------------------------------------------
+-- FUEL SELECTOR UP / DOWN / OFF -- C172, PA-18, STINSON L-5
+---------------------------------------------------------------------
+-- Each of these aircraft has its own selector commands; only those of the
+-- loaded aircraft are fired.
+-- UP:   left -> (both) -> right, stops at right
+-- DOWN: right -> (both) -> left, stops at left
+-- OFF:  PA-18 and L-5: turns the handle to OFF step by step (the native
+--       command would close the tank without moving the handle);
+--       all other aircraft: native command.
+-- From OFF, UP goes to left and DOWN to right (PA-18, L-5).
+
+FUEL_SEL_REF       = "sim/cockpit2/fuel/fuel_tank_selector"
+FUEL_SEL_NONE      = "sim/fuel/fuel_selector_none"
+FUEL_SEL_STEP_TIME = 0.35  -- seconds between two steps (handle animation)
+FUEL_SEL_MAX_STEPS = 4     -- safety limit for OFF
+
+-- selector values: 0 = off, 1 = left, 3 = right, 4 = both
+FUEL_SEL_CMDS = {
+    C172 = { up = "laminar/c172/fuel_selector_up", down = "laminar/c172/fuel_selector_dwn", step_off = false },
+    PA18 = { up = "laminar/pa18/fuel_selector_up", down = "laminar/pa18/fuel_selector_dwn", step_off = true  },
+    L5   = { up = "laminar/L5/fuel_selector_up",   down = "laminar/L5/fuel_selector_dwn",   step_off = true  },
+}
+
+FUEL_SEL_OFF_ACTIVE = false
+FUEL_SEL_STEPS      = 0
+FUEL_SEL_NEXT_TIME  = 0
+
+function fuel_sel_step(half)
+    FUEL_SEL_OFF_ACTIVE = false    -- UP / DOWN cancels a running OFF
+    local sel = FUEL_SEL_CMDS[AIRCRAFT_PROFILE]
+    if sel == nil then return end
+    local pos = get(FUEL_SEL_REF)
+    if half == "up"   and pos == 3 then return end
+    if half == "down" and pos == 1 then return end
+    command_once(sel[half])
+end
+
+function fuel_sel_off()
+    local sel = FUEL_SEL_CMDS[AIRCRAFT_PROFILE]
+    if sel == nil or not sel.step_off then
+        command_once(FUEL_SEL_NONE)
+        return
+    end
+    FUEL_SEL_OFF_ACTIVE = true
+    FUEL_SEL_STEPS      = 0
+end
+
+function fuel_sel_tick()
+    if not FUEL_SEL_OFF_ACTIVE then return end
+
+    local sel = FUEL_SEL_CMDS[AIRCRAFT_PROFILE]
+    if sel == nil or not sel.step_off then     -- aircraft changed
+        FUEL_SEL_OFF_ACTIVE = false
+        return
+    end
+
+    local now = os.clock()
+    if now < FUEL_SEL_NEXT_TIME then return end
+    FUEL_SEL_NEXT_TIME = now + FUEL_SEL_STEP_TIME
+
+    local pos = get(FUEL_SEL_REF)
+    if pos == 0 then
+        FUEL_SEL_OFF_ACTIVE = false
+        return
+    end
+
+    if FUEL_SEL_STEPS >= FUEL_SEL_MAX_STEPS then
+        logMsg("AC Commands: fuel selector stays at " .. tostring(pos) ..
+               ", closing the tank with the native command")
+        command_once(FUEL_SEL_NONE)
+        FUEL_SEL_OFF_ACTIVE = false
+        return
+    end
+
+    -- shortest way: right -> off is one step up, left -> off one step down
+    FUEL_SEL_STEPS = FUEL_SEL_STEPS + 1
+    command_once(pos == 3 and sel.up or sel.down)
+end
+
+do_every_frame("fuel_sel_tick()")
+
+create_command(
+    "FlyWithLua/AircraftCommands/Fuel_Sel_UP",
+    "Fuel selector towards RIGHT (C172, PA-18, L-5)",
+    "fuel_sel_step('up')",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/Fuel_Sel_DOWN",
+    "Fuel selector towards LEFT (C172, PA-18, L-5)",
+    "fuel_sel_step('down')",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/Fuel_Sel_OFF",
+    "Fuel selector OFF",
+    "fuel_sel_off()",
+    "",
+    ""
+)
+
+---------------------------------------------------------------------
 -- CABIN TEMP CONTROL UP / DOWN -- SR22 ONLY
 ---------------------------------------------------------------------
 -- laminar/sr22/temp_control: 0 = cold/off ... 1 = max, step 0.1
@@ -452,7 +729,8 @@ create_command(
 -- One rotary (brighter / darker, one step per tick) controls two lights:
 --   select button not held = panel flood light
 --   select button held     = instrument brightness
--- All range from 0 (off) to 1 (full). SR22 and B58 have their own commands.
+-- All range from 0 (off) to 1 (full). SR22, B58 and C172 have their own
+-- commands (C172: glareshield instead of panel flood light).
 
 DIM_STEP = 0.1
 
@@ -549,6 +827,117 @@ create_command(
     "B58_DIM_SELECT = true",
     "",
     "B58_DIM_SELECT = false"
+)
+
+---------------------------------------------------------------------
+-- LIGHT DIMMER AND FLOOD LIGHTS -- C172, PA-18, STINSON L-5
+---------------------------------------------------------------------
+-- The C172_ command names are also used in the PA-18 and L-5 (same profile).
+-- PA-18: panel 0 = panel lamp (its only lamp), instrument 0 = instruments
+-- L-5:   panel 1 = front lamp, 2 = rear lamp, instrument 0 = instruments;
+--        the lamp switches only know on (0.2) / off and do not follow the
+--        rotary
+-- C172:
+-- panel_brightness_ratio:      0 = pilot flood, 1 = copilot flood,
+--                              3 = glareshield
+-- instrument_brightness_ratio: 0 = panel, 1 = radios, 2 = pedestal
+-- with select: panel, radios and pedestal together, each one step from its
+-- own position
+-- G1000 version: Laminar ties the glareshield to the panel brightness, so
+-- the rotary has no effect there without select.
+
+C172_PANEL_LIGHTS = dataref_table("sim/cockpit2/switches/panel_brightness_ratio")
+C172_INST_LIGHTS  = dataref_table("sim/cockpit2/switches/instrument_brightness_ratio")
+
+C172_DIM_SELECT = false     -- true while the select button is held
+
+-- panel = panel_brightness_ratio index for the rotary without select
+-- inst  = instrument_brightness_ratio indices for the rotary with select
+C172_DIM_CHANNELS = {
+    C172 = { panel = 3, inst = { 0, 1, 2 } },
+    PA18 = { panel = 0, inst = { 0 } },
+    L5   = { panel = 1, inst = { 0 } },
+}
+
+function c172_dim(dir)
+    local ch = C172_DIM_CHANNELS[AIRCRAFT_PROFILE]
+    if ch == nil then return end
+    if C172_DIM_SELECT then
+        for _, i in ipairs(ch.inst) do
+            C172_INST_LIGHTS[i] = dim_next(C172_INST_LIGHTS[i], dir)
+        end
+    else
+        C172_PANEL_LIGHTS[ch.panel] = dim_next(C172_PANEL_LIGHTS[ch.panel], dir)
+    end
+end
+
+-- index: 0 = pilot, 1 = copilot; v: 1 = on, 0 = off
+function c172_flood_set(index, v)
+    if AIRCRAFT_PROFILE == "C172" then
+        C172_PANEL_LIGHTS[index] = v
+    elseif AIRCRAFT_PROFILE == "PA18" then
+        if index == 0 then C172_PANEL_LIGHTS[0] = v end    -- only one lamp
+    elseif AIRCRAFT_PROFILE == "L5" then
+        -- Laminar commands: they also move the cockpit switch
+        local lamp = (index == 0) and "panel_light" or "panel_light_rear"
+        command_once("laminar/L5/" .. lamp .. ((v == 1) and "_on" or "_off"))
+    end
+end
+
+create_command(
+    "FlyWithLua/AircraftCommands/C172_Dimmer_up",
+    "C172: rotary brighter (glareshield / with select: panel, radios, pedestal)",
+    "c172_dim(1)",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/C172_Dimmer_down",
+    "C172: rotary darker (glareshield / with select: panel, radios, pedestal)",
+    "c172_dim(-1)",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/C172_Dimmer_select_hold",
+    "C172: hold = rotary controls panel, radio and pedestal brightness",
+    "C172_DIM_SELECT = true",
+    "",
+    "C172_DIM_SELECT = false"
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/C172_Pilot_Flood_Light_ON",
+    "C172: pilot flood light ON",
+    "c172_flood_set(0, 1)",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/C172_Pilot_Flood_Light_OFF",
+    "C172: pilot flood light OFF",
+    "c172_flood_set(0, 0)",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/C172_Copilot_Flood_Light_ON",
+    "C172: copilot flood light ON",
+    "c172_flood_set(1, 1)",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/AircraftCommands/C172_Copilot_Flood_Light_OFF",
+    "C172: copilot flood light OFF",
+    "c172_flood_set(1, 0)",
+    "",
+    ""
 )
 
 ---------------------------------------------------------------------

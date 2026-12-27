@@ -5,6 +5,8 @@
 --
 -- 2.1: ADF card commands renamed without space:
 --      "ADF1 Card_up/down" -> "ADF1_Card_up/down" (spaces break .prf mappings)
+--      OBS1_up/down now use obs1_up/down instead of obs_HSI_up/down.
+--      Added: Compass_up/down (vacuum DG sync, C172).
 --
 -- Logik:
 --  • SLOW: nutzt den originären X-Plane Command (1°), ohne Queue
@@ -37,8 +39,11 @@ ROTAIR_DEBUG = false
 local cmd_hdg_up   = "sim/autopilot/heading_up"
 local cmd_hdg_down = "sim/autopilot/heading_down"
 
-local cmd_obs1_up   = "sim/radios/obs_HSI_up"
-local cmd_obs1_down = "sim/radios/obs_HSI_down"
+local cmd_obs1_up   = "sim/radios/obs1_up"
+local cmd_obs1_down = "sim/radios/obs1_down"
+
+local cmd_compass_up   = "sim/instruments/DG_sync_up"
+local cmd_compass_down = "sim/instruments/DG_sync_down"
 
 local cmd_obs2_up   = "sim/radios/obs2_up"
 local cmd_obs2_down = "sim/radios/obs2_down"
@@ -63,11 +68,13 @@ local fast_glitch = 0
 local obs1_state = { last_t = nil, hits = 0, glitch = 0 }
 local obs2_state = { last_t = nil, hits = 0, glitch = 0 }
 local adf1_state = { last_t = nil, hits = 0, glitch = 0 }
+local compass_state = { last_t = nil, hits = 0, glitch = 0 }
 
 -- Queues for OBS acceleration (1° per frame)
 local obs1_queue = 0
 local obs2_queue = 0
 local adf1_queue = 0
+local compass_queue = 0
 
 local function rotair_queue_add(current, delta)
     local q = current + delta
@@ -198,6 +205,30 @@ function rotair_obs1_dec()
     end
 end
 
+function rotair_compass_inc()
+    local t = rotair_now_sec()
+    local dt = compass_state.last_t and (t - compass_state.last_t) or 999
+    compass_state.last_t = t
+
+    if rotair_is_fast_state(compass_state, dt) then
+        compass_queue = rotair_queue_add(compass_queue, ROTAIR_HDG_STEP_FAST)
+    else
+        command_once(cmd_compass_up)
+    end
+end
+
+function rotair_compass_dec()
+    local t = rotair_now_sec()
+    local dt = compass_state.last_t and (t - compass_state.last_t) or 999
+    compass_state.last_t = t
+
+    if rotair_is_fast_state(compass_state, dt) then
+        compass_queue = rotair_queue_add(compass_queue, -ROTAIR_HDG_STEP_FAST)
+    else
+        command_once(cmd_compass_down)
+    end
+end
+
 function rotair_obs2_inc()
     local t = rotair_now_sec()
     local dt = obs2_state.last_t and (t - obs2_state.last_t) or 999
@@ -273,6 +304,15 @@ function rotair_hdg_process_queue()
         obs1_queue = obs1_queue + 1
     end
 
+    -- COMPASS queue
+    if compass_queue > 0 then
+        command_once(cmd_compass_up)
+        compass_queue = compass_queue - 1
+    elseif compass_queue < 0 then
+        command_once(cmd_compass_down)
+        compass_queue = compass_queue + 1
+    end
+
     -- OBS2 queue
     if obs2_queue > 0 then
         command_once(cmd_obs2_up)
@@ -331,6 +371,22 @@ create_command(
     ""
 )
 
+
+create_command(
+    "FlyWithLua/rotAIR/Compass_up",
+    "rotAIR: Compass up",
+    "rotair_compass_inc()",
+    "",
+    ""
+)
+
+create_command(
+    "FlyWithLua/rotAIR/Compass_down",
+    "rotAIR: Compass down",
+    "rotair_compass_dec()",
+    "",
+    ""
+)
 
 create_command(
     "FlyWithLua/rotAIR/OBS2_up",
