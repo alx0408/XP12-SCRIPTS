@@ -136,7 +136,7 @@ Open / close:
 
 Layout:
   Mode: <mode>  [On/Off]   Profile: <name>  [Reset profile]
-  [Status: ON/OFF]  [Threats: VISIBLE/HIDDEN]
+  [Status: ON/OFF]  [Active Failures/Threats: ON/OFF]
   ------------------------------------------------------------
   [Latch doors]  [Recharge battery]
   [Check fuel caps]  [Drain fuel tanks]  [Check fuel type]   (toggles, label
@@ -157,6 +157,10 @@ Block A — failures ON/OFF for the ACTIVE profile:
   Failures grouped by section (ENVIRONMENT, ENGINES, ...). Each group can
   be expanded; "All ON" / "All OFF" per group, one checkbox per failure.
   Changed but unsaved entries are marked with "*".
+  Red section name / red failure = this failure is present right now,
+  whatever caused it (this script, X-Plane, REP), whether it is ON or OFF
+  in the profile and independent of the status display. Only shown while
+  the button "Active Failures/Threats" is ON (default: OFF).
   Nothing is written until "Save (n)" is pressed. "Discard" or closing the
   window drops unsaved changes.
 

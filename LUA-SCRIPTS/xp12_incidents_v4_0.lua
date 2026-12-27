@@ -9,7 +9,7 @@
 --      Open/close: macro "xp12 Incidents V4.0: Control Panel" or
 --      command FlyWithLua/Incidents/toggle_panel.
 --      Layout: Mode | On/Off | Profile | Reset profile
---              Status | Threats
+--              Status | Active Failures/Threats
 --              ----
 --              Latch doors | Recharge battery
 --              Block A: failures ON/OFF for the profile (saved to config)
@@ -28,6 +28,9 @@
 --      xp12_incidents_config_backup.txt). Config is reloaded right away;
 --      active failures that were switched OFF are reset.
 --      OFF keeps a numeric MTBF as "# was <n>" so ON can restore it.
+--      Section name and failure are red while a failure is present,
+--      whatever caused it and whether it is ON or OFF in the profile
+--      (only while button "Active Failures/Threats" is ON).
 --    - Low load: the window builder runs only while the window is open,
 --      the failure list is built once on open / after saving, nothing
 --      is written to disk except on "Save".
@@ -2059,6 +2062,9 @@ local panel = {
     trg_msg   = nil,   -- result line of the last manual trigger
     active    = {},    -- [key] = true while failure is active (cached)
     active_t  = 0,     -- os.clock() of last active-cache refresh (1 s throttle)
+    failed    = {},    -- [key] = true while really inoperative (cached, red in block A)
+    -- custom routines: active state does not come from the DataRef value
+    routine   = { FUEL_CAP = true, FUEL_LEAK = true, DOOR_OPEN = true, DOOR_1 = true, DOOR_2 = true },
 }
 
 local BACKUP_PATH = SCRIPT_DIRECTORY .. "xp12_incidents_config_backup.txt"
@@ -2273,7 +2279,7 @@ function incidents_panel_build(_, _, _)   -- (wnd, x, y) unused
     -- row 2: display toggles
     if imgui.Button(incidents_show_status and "Status: ON" or "Status: OFF") then incidents_toggle_status() end
     imgui.SameLine()
-    if imgui.Button(threats_visible and "Threats: VISIBLE" or "Threats: HIDDEN") then incidents_toggle_threats() end
+    if imgui.Button(threats_visible and "Active Failures/Threats: ON" or "Active Failures/Threats: OFF") then incidents_toggle_threats() end
     imgui.Separator()
 
     -- row 3: utilities
@@ -2287,6 +2293,23 @@ function incidents_panel_build(_, _, _)   -- (wnd, x, y) unused
     if imgui.Button(fuel_drain_check_done and "Tanks: DRAINED"      or "Drain fuel tanks")  then incidents_toggle_drain_fuel_tanks(); panel.active_t = 0 end
     imgui.SameLine()
     if imgui.Button(fuel_type_checked     and "Fuel type: CHECKED"  or "Check fuel type")   then incidents_toggle_check_fuel_type() end
+
+    -- active-state cache: refreshed at most once per second, not per frame
+    local now = os.clock()
+    if now - panel.active_t >= 1 then
+        panel.active_t = now
+        for _, f in ipairs(failures) do panel.active[f.key] = failure_is_active(f) end
+        -- failed = really inoperative, whatever caused it (this script, X-Plane,
+        -- REP) and whether ON or OFF in the profile; drawn red in block A
+        for _, g in ipairs(panel.rows) do
+            g.failed = false
+            for _, f in ipairs(g.items) do
+                local failed = panel.active[f.key] and (panel.routine[f.key] or get_dr(f) == 6) or false
+                panel.failed[f.key] = failed
+                if failed then g.failed = true end
+            end
+        end
+    end
 
     -- ---- block A: failure ON/OFF for the active profile (saved to config) ----
     imgui.TextUnformatted("Failures ON/OFF for profile [" .. cfg.active_name .. "]")
@@ -2303,7 +2326,11 @@ function incidents_panel_build(_, _, _)   -- (wnd, x, y) unused
     if panel.msg then imgui.TextUnformatted(panel.msg) end
 
     for _, g in ipairs(panel.rows) do
-        if imgui.TreeNode(g.id_node) then
+        local g_red = threats_visible and g.failed
+        if g_red then imgui.PushStyleColor(imgui.constant.Col.Text, 0xFF0000FF) end
+        local open = imgui.TreeNode(g.id_node)
+        if g_red then imgui.PopStyleColor() end
+        if open then
             if imgui.Button(g.id_all_on) then
                 for _, f in ipairs(g.items) do panel.set(f.key, true) end
             end
@@ -2315,7 +2342,10 @@ function incidents_panel_build(_, _, _)   -- (wnd, x, y) unused
                 local p = panel.pending[f.key]
                 local on
                 if p == nil then on = panel.state[f.key] else on = p end
+                local f_red = threats_visible and panel.failed[f.key]
+                if f_red then imgui.PushStyleColor(imgui.constant.Col.Text, 0xFF0000FF) end
                 local changed, val = imgui.Checkbox(f._panel_id, on)
+                if f_red then imgui.PopStyleColor() end
                 if changed then panel.set(f.key, val) end
                 if p ~= nil then
                     imgui.SameLine()
@@ -2335,13 +2365,6 @@ function incidents_panel_build(_, _, _)   -- (wnd, x, y) unused
     imgui.SameLine()
     if imgui.Button(conditions_enforced and "Conditions: ON" or "Conditions: OFF (test)") then incidents_toggle_conditions() end
     if panel.trg_msg then imgui.TextUnformatted(panel.trg_msg) end
-
-    -- active-state cache: refreshed at most once per second, not per frame
-    local now = os.clock()
-    if now - panel.active_t >= 1 then
-        panel.active_t = now
-        for _, f in ipairs(failures) do panel.active[f.key] = failure_is_active(f) end
-    end
 
     -- only failures that are ON in the saved profile are offered
     for _, g in ipairs(panel.rows) do
