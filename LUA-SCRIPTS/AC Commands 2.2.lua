@@ -22,6 +22,7 @@
 --      stays), LP_Ignition_1/2_..._Fuel_L/R_... (B58),
 --      LP_Ignition_..._Fuel_Sel_LEFT / _RIGHT (SR22), LP_Fan_UP_DOWN,
 --      LP_Ignition_1_DOWN_Tank_LEFT / LP_Ignition_1_UP_Tank_RIGHT.
+--      Added: LP_Autopilot_FD_toggle (short = autopilot, long = flight director).
 
 ---------------------------------------------------------------------
 -- GLOBAL STATE
@@ -585,6 +586,8 @@ LP_DEFS = {
                          name = "LP_MKR_toggle",              desc = "- Long: marker audio toggle" },
     ADF1_MKR         = { short = "sim/audio_panel/monitor_audio_adf1",   long = "sim/audio_panel/monitor_audio_mkr",
                          name = "LP_ADF1_monitor_MKR",        desc = "- Long: marker audio toggle" },
+    AP_FD            = { short = "sim/autopilot/servos_toggle",          long = "sim/autopilot/fdir_toggle",
+                         name = "LP_Autopilot_FD_toggle",     desc = "- Short: autopilot toggle / Long: flight director toggle" },
     OXY              = { short = "sim/oxy/crew_valve_on",                long = "sim/oxy/crew_valve_off",
                          name = "LP_Oxy_ON_OFF",              desc = "- Long: crew oxygen OFF" },
     PARACHUTE        = { short = "",                                     long = "sim/flight_controls/deploy_parachute",
