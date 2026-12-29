@@ -1,5 +1,12 @@
 -- Flightschool Telemetry Logger
 -- Output: X-Plane 12/Output/Flightschool_Log_YYYYMMDD_HHMMSS.txt
+--
+-- Zweck: Aufzeichnung der Flugdaten von Trainingsfluegen, ca. 1 Zeile pro Sekunde (do_often).
+-- Bewusst NICHT Aufgabe dieses Scripts:
+--   - Landung (Sinkrate, G beim Aufsetzen): wird mit LandingRate gemessen.
+--     Die LANDING_SUMMARY-Zeile hier ist wegen des 1-s-Takts nur ein grober Anhaltswert.
+--   - Ruckler / FPS / CPU- und GPU-Zeiten: werden nicht erfasst.
+-- Logs mit weniger als FS_MIN_AIR_TIME Sekunden Flugzeit in der Luft werden beim Beenden geloescht.
 
 --------------------------------------------------
 -- DATAREFS
@@ -10,7 +17,8 @@ dataref("FS_GS_MS", "sim/flightmodel/position/groundspeed", "readonly")
 dataref("FS_VSI_FPM", "sim/cockpit2/gauges/indicators/vvi_fpm_pilot", "readonly")
 dataref("FS_PITCH_DEG", "sim/flightmodel/position/theta", "readonly")
 dataref("FS_BANK_DEG", "sim/flightmodel/position/phi", "readonly")
-dataref("FS_HDG_TRUE", "sim/flightmodel/position/true_psi", "readonly")
+dataref("FS_HDG_TRUE", "sim/flightmodel/position/true_psi", "readonly")   -- nur zur Umrechnung der Windrichtung
+dataref("FS_HDG_MAG", "sim/flightmodel/position/mag_psi", "readonly")
 dataref("FS_AGL_M", "sim/flightmodel/position/y_agl", "readonly")
 dataref("FS_ALT_MSL_M", "sim/flightmodel/position/elevation", "readonly")
 dataref("FS_LAT", "sim/flightmodel/position/latitude", "readonly")
@@ -31,8 +39,14 @@ dataref("FS_ONGROUND_ANY", "sim/flightmodel/failures/onground_any", "readonly")
 dataref("FS_SIM_PAUSED", "sim/time/paused", "readonly")
 dataref("FS_ZULU_TIME_SEC", "sim/time/zulu_time_sec", "readonly")
 
-dataref("FS_WIND_SPEED_KT", "sim/weather/wind_speed_kt", "readonly")
-dataref("FS_WIND_DIR_DEG", "sim/weather/wind_direction_degt", "readonly")
+-- Wind am Flugzeug: Staerke in m/s, Richtung rechtweisend (wird beim Schreiben umgerechnet)
+dataref("FS_WIND_SPEED_MS", "sim/weather/aircraft/wind_now_speed_msc", "readonly")
+dataref("FS_WIND_DIR_TRUE", "sim/weather/aircraft/wind_now_direction_degt", "readonly")
+
+-- Bremspedale 0..1, Autopilot 0/1
+dataref("FS_BRAKE_L", "sim/cockpit2/controls/left_brake_ratio", "readonly")
+dataref("FS_BRAKE_R", "sim/cockpit2/controls/right_brake_ratio", "readonly")
+dataref("FS_AP_ON", "sim/cockpit2/autopilot/autopilot_on", "readonly")
 
 FS_RPM = dataref_table("sim/cockpit2/engine/indicators/prop_speed_rpm")
 FS_MAP = dataref_table("sim/cockpit2/engine/indicators/MPR_in_hg")
@@ -56,8 +70,13 @@ FS_SAMPLE_INTERVAL = 0.25
 FS_LAST_FLUSH = 0
 FS_FLUSH_INTERVAL = 5.0
 
+FS_MIN_AIR_TIME = 180   -- Mindest-Flugzeit in der Luft (s), sonst wird das Log verworfen; 0 = immer behalten
+FS_AIR_TIME = 0         -- bisherige Flugzeit im aktuellen Log (s)
+
 FS_STATUS_TEXT = ""
 FS_STATUS_UNTIL = 0
+FS_STATUS_FROM = 0
+FS_POPUP_ARMED = false   -- Start-Popup: Zeit laeuft erst ab dem ersten gezeichneten Bild
 
 FS_WAS_AIRBORNE = true
 FS_IN_LANDING_WINDOW = false
@@ -88,9 +107,16 @@ function fs_n(v)
     return v
 end
 
+-- Text fuer eine CSV-Spalte: keine Semikolons/Zeilenumbrueche
+function fs_txt(v)
+    return (tostring(v or ""):gsub("[;%c]", " "))
+end
+
 function fs_set_status(txt)
     FS_STATUS_TEXT = txt
     FS_STATUS_UNTIL = fs_time() + 4.0
+    FS_STATUS_FROM = 0
+    FS_POPUP_ARMED = false
     logMsg("[Flightschool Logger] " .. txt)
 end
 
@@ -110,6 +136,8 @@ function fs_toggle_command()
         FS_STATUS_TEXT = "Flightschool Logger START requested"
     end
     FS_STATUS_UNTIL = fs_time() + 2.0
+    FS_STATUS_FROM = 0
+    FS_POPUP_ARMED = false
     logMsg("[Flightschool Logger] TOGGLE command received")
 end
 
@@ -133,9 +161,10 @@ function fs_open_file()
     end
 
     FS_FILE = file_or_err
+    FS_AIR_TIME = 0
 
     pcall(function()
-        FS_FILE:write("utc_sec;time_s;phase;lat;lon;alt_msl_ft;agl_ft;ias_kt;gs_kt;vsi_fpm;pitch_deg;bank_deg;hdg_true;wind_kt;wind_dir;flaps;gear_handle;gear0;gear1;gear2;rpm1;rpm2;map1;map2;slip_deg;rudder;elevator;aileron;g;q_deg_s;qdot_deg_s2;wow_any;wow0;wow1;wow2\n")
+        FS_FILE:write("utc_sec;time_s;phase;lat;lon;alt_msl_ft;agl_ft;ias_kt;gs_kt;vsi_fpm;pitch_deg;bank_deg;hdg_mag;wind_kt;wind_dir_mag;flaps;gear_handle;gear0;gear1;gear2;rpm1;rpm2;map1;map2;slip_deg;rudder;elevator;aileron;g;q_deg_s;qdot_deg_s2;wow_any;wow0;wow1;wow2;aircraft;registration;brake_l;brake_r;ap_on\n")
         FS_FILE:flush()
     end)
 
@@ -149,7 +178,18 @@ function fs_close_file()
             FS_FILE:close()
         end)
         FS_FILE = nil
+
+        -- Zu kurzer Flug: nur die eben geschlossene, eigene Logdatei loeschen
+        if FS_AIR_TIME < FS_MIN_AIR_TIME then
+            local ok, err = os.remove(FS_FILENAME)
+            if ok then
+                logMsg("[Flightschool Logger] Log discarded, flight too short")
+                return true
+            end
+            logMsg("[Flightschool Logger] Could not delete log: " .. tostring(err))
+        end
     end
+    return false
 end
 
 function fs_start_logger_deferred()
@@ -173,8 +213,11 @@ function fs_stop_logger_deferred()
     end
 
     FS_LOG_ACTIVE = false
-    fs_close_file()
-    fs_set_status("Flightschool Logger STOP")
+    if fs_close_file() then
+        fs_set_status("Flightschool Logger STOP - not saved (flight too short)")
+    else
+        fs_set_status("Flightschool Logger STOP - log saved")
+    end
 end
 
 function fs_process_requests()
@@ -300,16 +343,24 @@ function fs_log_sample()
         return
     end
 
+    -- Flugzeit in der Luft; Begrenzung auf 2 s, damit Pausen nicht mitzaehlen
+    if FS_ONGROUND_ANY == 0 then
+        FS_AIR_TIME = FS_AIR_TIME + math.min(t - FS_LAST_SAMPLE, 2.0)
+    end
+
     FS_LAST_SAMPLE = t
     fs_update_landing()
 
 	local agl_ft = FS_AGL_M * 3.28084
 	local alt_msl_ft = FS_ALT_MSL_M * 3.28084
 	local gs_kt = FS_GS_MS * 1.94384
+	local wind_kt = FS_WIND_SPEED_MS * 1.94384
+	-- Missweisung = mag - true, damit Wind und Kurs dieselbe Bezugsrichtung haben
+	local wind_dir_mag = (FS_WIND_DIR_TRUE + FS_HDG_MAG - FS_HDG_TRUE) % 360
 
     pcall(function()
         FS_FILE:write(string.format(
-            "%.0f;%.2f;SAMPLE;%.7f;%.7f;%.1f;%.1f;%.1f;%.1f;%.0f;%.2f;%.2f;%.1f;%.1f;%.1f;%.2f;%d;%.2f;%.2f;%.2f;%.0f;%.0f;%.1f;%.1f;%.2f;%.3f;%.3f;%.3f;%.3f;%.2f;%.2f;%d;%d;%d;%d\n",
+            "%.0f;%.2f;SAMPLE;%.7f;%.7f;%.1f;%.1f;%.1f;%.1f;%.0f;%.2f;%.2f;%.1f;%.1f;%.1f;%.2f;%d;%.2f;%.2f;%.2f;%.0f;%.0f;%.1f;%.1f;%.2f;%.3f;%.3f;%.3f;%.3f;%.2f;%.2f;%d;%d;%d;%d;%s;%s;%.2f;%.2f;%d\n",
             FS_ZULU_TIME_SEC,
 	    t,
 	    FS_LAT,
@@ -321,9 +372,9 @@ function fs_log_sample()
             FS_VSI_FPM,
             FS_PITCH_DEG,
             FS_BANK_DEG,
-            FS_HDG_TRUE,
-	    FS_WIND_SPEED_KT,
-	    FS_WIND_DIR_DEG,
+            FS_HDG_MAG,
+            wind_kt,
+            wind_dir_mag,
             FS_FLAPS_RATIO,
             FS_GEAR_HANDLE,
             fs_n(FS_GEAR_DEPLOY[0]),
@@ -343,7 +394,12 @@ function fs_log_sample()
             FS_ONGROUND_ANY,
             fs_n(FS_GEAR_WOW[0]),
             fs_n(FS_GEAR_WOW[1]),
-            fs_n(FS_GEAR_WOW[2])
+            fs_n(FS_GEAR_WOW[2]),
+            fs_txt(PLANE_ICAO),
+            fs_txt(PLANE_TAILNUMBER),
+            FS_BRAKE_L,
+            FS_BRAKE_R,
+            FS_AP_ON
         ))
     end)
 
@@ -361,19 +417,30 @@ end
 
 function fs_draw_status()
     if FS_STATUS_TEXT == "" then return end
-    if fs_time() > FS_STATUS_UNTIL then return end
 
+    -- Start-Popup wie bei Incidents: 5 s warten, dann 8 s anzeigen
+    if FS_POPUP_ARMED then
+        FS_STATUS_FROM = fs_time() + 5.0
+        FS_STATUS_UNTIL = fs_time() + 13.0
+        FS_POPUP_ARMED = false
+    end
+
+    local now = fs_time()
+    if now < FS_STATUS_FROM or now > FS_STATUS_UNTIL then return end
+
+    -- Position: rechts, direkt unter dem Incidents-Popup
+    -- (dessen Unterkante liegt bei max. 605 px unter dem oberen Rand)
     local x = 1200
-    local y = 900
+    local y = 450
 
     if SCREEN_WIDTH ~= nil then
-        x = SCREEN_WIDTH - 380
+        x = SCREEN_WIDTH - 410
     end
 
     if SCREEN_HEIGHT ~= nil then
-        y = SCREEN_HEIGHT - 45
+        y = SCREEN_HEIGHT - 630
     elseif SCREEN_HIGHT ~= nil then
-        y = SCREEN_HIGHT - 45
+        y = SCREEN_HIGHT - 630
     end
 
     draw_string(x, y, FS_STATUS_TEXT)
@@ -398,10 +465,11 @@ create_command(
 
 do_often("fs_process_requests()")
 do_often("fs_log_sample()")
-do_often("fs_draw_status()")
+do_every_draw("fs_draw_status()")
 do_on_exit("fs_close_file()")
 
 -- AUTO START LOGGER AFTER AIRCRAFT LOAD
 fs_start_logger_deferred()
+FS_POPUP_ARMED = true
 
 logMsg("[Flightschool Logger] Script loaded")
