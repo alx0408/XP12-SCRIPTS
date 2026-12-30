@@ -53,6 +53,69 @@ FS_MAP = dataref_table("sim/cockpit2/engine/indicators/MPR_in_hg")
 FS_GEAR_DEPLOY = dataref_table("sim/flightmodel2/gear/deploy_ratio")
 FS_GEAR_WOW = dataref_table("sim/flightmodel2/gear/on_ground")
 
+-- Motor-, Leistungs- und Autopilot-Daten (nur Motor 1 = Index 0).
+-- Nur die Referenz wird hier geholt, gelesen wird erst beim Schreiben einer Zeile.
+-- { Typ, DataRef }: "f"/"i" = Einzelwert float/int, "vf"/"vi" = Array float/int
+--
+-- EINHEITEN: Temperaturen werden als Rohwerte geloggt. Laut DataRef-Liste ist nur
+-- CHT_deg_cel und die Aussentemperatur immer Celsius. CHT_CYL, EGT, ITT und
+-- oil_temperature liefern je nach Flugzeug C ODER F, trotz "deg_cel"/"deg_C" im Namen.
+FS_ENG_REFS = {}
+for key, def in pairs({
+    cht       = { "vf", "sim/cockpit2/engine/indicators/CHT_deg_cel" },
+    cht_cyl   = { "vf", "sim/cockpit2/engine/indicators/CHT_CYL_deg_cel" },
+    egt       = { "vf", "sim/cockpit2/engine/indicators/EGT_deg_cel" },
+    itt       = { "vf", "sim/cockpit2/engine/indicators/ITT_deg_cel" },   -- vermutlich TIT
+    fuel_flow = { "vf", "sim/cockpit2/engine/indicators/fuel_flow_kg_sec" },
+    power     = { "vf", "sim/cockpit2/engine/indicators/power_watts" },
+    oil_temp  = { "vf", "sim/cockpit2/engine/indicators/oil_temperature_deg_C" },
+    oil_press = { "vf", "sim/cockpit2/engine/indicators/oil_pressure_psi" },
+    mixture   = { "vf", "sim/cockpit2/engine/actuators/mixture_ratio" },
+    throttle  = { "vf", "sim/cockpit2/engine/actuators/throttle_ratio" },
+    fuel_pump = { "vi", "sim/cockpit2/engine/actuators/fuel_pump_on" },   -- 0=aus, 1=an (high), 2=auto
+    oat       = { "f",  "sim/weather/aircraft/temperature_ambient_deg_c" },
+    tas       = { "f",  "sim/cockpit2/gauges/indicators/true_airspeed_kts_pilot" },
+    m_total   = { "f",  "sim/flightmodel/weight/m_total" },
+    m_fuel    = { "f",  "sim/flightmodel/weight/m_fuel_total" },
+    ap_hdg    = { "i",  "sim/cockpit2/autopilot/heading_mode" },
+    ap_alt    = { "i",  "sim/cockpit2/autopilot/altitude_mode" },
+    ap_alt_ft = { "f",  "sim/cockpit2/autopilot/altitude_dial_ft" },
+    ap_ias    = { "f",  "sim/cockpit2/autopilot/airspeed_dial_kts" },
+    ap_vs     = { "f",  "sim/cockpit2/autopilot/vvi_dial_fpm" },
+    baro      = { "f",  "sim/cockpit2/gauges/actuators/barometer_setting_in_hg_pilot" }
+}) do
+    local ref = XPLMFindDataRef(def[2])
+    if ref == nil then
+        logMsg("[Flightschool Logger] DataRef not found, logging 0: " .. def[2])
+    else
+        FS_ENG_REFS[key] = { def[1], ref }
+    end
+end
+
+-- Werte aus dem Motormodell von SimCoders REP, laut DataRef-Namen in Grad F.
+-- Ohne REP fehlen diese DataRefs, dann steht in den Spalten 0.
+-- Der Typ ist nicht dokumentiert und wird daher hier ermittelt und ins Log geschrieben.
+-- Bits von XPLMGetDataRefTypes: 1=int, 2=float, 4=double, 8=float-Array, 16=int-Array
+for key, name in pairs({
+    rep_cht        = "simcoders/rep/engine_0/CHTs_f",
+    rep_target_cht = "simcoders/rep/engine_0/target_CHTs_f",
+    rep_tit        = "simcoders/rep/engine/turbo_0/tit_f"
+}) do
+    local ref = XPLMFindDataRef(name)
+    if ref ~= nil then
+        local types = XPLMGetDataRefTypes(ref) or 0
+        local typ = nil
+        if math.floor(types / 8) % 2 == 1 then typ = "vf"
+        elseif math.floor(types / 2) % 2 == 1 then typ = "f"
+        end
+        if typ ~= nil then FS_ENG_REFS[key] = { typ, ref } end
+        logMsg("[Flightschool Logger] REP DataRef " .. name .. " type=" .. tostring(types) .. " read as " .. tostring(typ))
+    end
+end
+
+FS_KGS_TO_GPH = 3600 / 0.45359237 / 6      -- kg/s -> US-Gallonen/h, Avgas 6 lb/gal
+FS_RATED_POWER_W = 315 * 745.69987         -- 100 % = 315 PS (hp), SR22 Turbo
+
 --------------------------------------------------
 -- STATE
 --------------------------------------------------
@@ -105,6 +168,89 @@ end
 function fs_n(v)
     if v == nil then return 0 end
     return v
+end
+
+-- Einen Wert aus FS_ENG_REFS lesen; index nur fuer Arrays (Standard 0 = Motor 1).
+-- Gibt nil zurueck, wenn der DataRef fehlt oder nicht lesbar ist.
+function fs_read(key, index)
+    local def = FS_ENG_REFS[key]
+    if def == nil then return nil end
+    local typ, ref = def[1], def[2]
+    index = index or 0
+
+    local ok, v
+    if (typ == "f" or typ == "i") and index > 0 then return nil end   -- Einzelwert hat nur Index 0
+
+    if typ == "f" then
+        ok, v = pcall(XPLMGetDataf, ref)
+    elseif typ == "i" then
+        ok, v = pcall(XPLMGetDatai, ref)
+    else
+        -- FlyWithLua gibt eine Tabelle zurueck, deren Schluessel beim Startindex beginnt
+        ok, v = pcall(typ == "vi" and XPLMGetDatavi or XPLMGetDatavf, ref, index, 1)
+        if ok and type(v) == "table" then v = v[index] end
+    end
+
+    if not ok or type(v) ~= "number" then return nil end
+    return v
+end
+
+-- Motor-/Leistungsspalten als fertiger Textblock, Reihenfolge wie FS_ENG_HEADER.
+-- CHT_CYL_deg_cel ist [16 Motoren][12 Zylinder]. FlyWithLua sieht es als flaches Array:
+-- Annahme (nicht offiziell dokumentiert, im Sim pruefen): Index = Motor * 12 + Zylinder,
+-- fuer Motor 1 also 0..5 = Zylinder 1..6. Waere die Reihenfolge andersherum, haette nur
+-- cht_cyl1 einen echten Wert und cht_cyl2..6 kaemen von den Motoren 2..6.
+FS_ENG_HEADER = "cht;cht_cyl1;cht_cyl2;cht_cyl3;cht_cyl4;cht_cyl5;cht_cyl6;egt;itt;fuel_flow_kg_s;fuel_flow_gph;power_w;power_pct;oil_temp;oil_press_psi;mixture;throttle;fuel_pump;oat;tas_kt;m_total_kg;m_fuel_kg;ap_hdg_mode;ap_alt_mode;ap_alt_ft;ap_ias_kt;ap_vs_fpm;baro_inhg"
+
+function fs_engine_columns()
+    local ff = fs_n(fs_read("fuel_flow"))
+    local pw = fs_n(fs_read("power"))
+
+    return string.format(
+        "%.1f;%.1f;%.1f;%.1f;%.1f;%.1f;%.1f;%.1f;%.1f;%.5f;%.1f;%.0f;%.1f;%.1f;%.1f;%.3f;%.3f;%d;%.1f;%.1f;%.1f;%.1f;%d;%d;%.0f;%.0f;%.0f;%.2f",
+        fs_n(fs_read("cht")),
+        fs_n(fs_read("cht_cyl", 0)),
+        fs_n(fs_read("cht_cyl", 1)),
+        fs_n(fs_read("cht_cyl", 2)),
+        fs_n(fs_read("cht_cyl", 3)),
+        fs_n(fs_read("cht_cyl", 4)),
+        fs_n(fs_read("cht_cyl", 5)),
+        fs_n(fs_read("egt")),
+        fs_n(fs_read("itt")),
+        ff,
+        ff * FS_KGS_TO_GPH,
+        pw,
+        pw / FS_RATED_POWER_W * 100,
+        fs_n(fs_read("oil_temp")),
+        fs_n(fs_read("oil_press")),
+        fs_n(fs_read("mixture")),
+        fs_n(fs_read("throttle")),
+        fs_n(fs_read("fuel_pump")),
+        fs_n(fs_read("oat")),
+        fs_n(fs_read("tas")),
+        fs_n(fs_read("m_total")),
+        fs_n(fs_read("m_fuel")),
+        fs_n(fs_read("ap_hdg")),
+        fs_n(fs_read("ap_alt")),
+        fs_n(fs_read("ap_alt_ft")),
+        fs_n(fs_read("ap_ias")),
+        fs_n(fs_read("ap_vs")),
+        fs_n(fs_read("baro"))
+    )
+end
+
+-- REP-Spalten: Zylinder-CHT 1-6, Ziel-CHT 1-6 (vermutlich Endwert, auf den die CHT zulaeuft), TIT
+FS_REP_HEADER = "rep_cht1;rep_cht2;rep_cht3;rep_cht4;rep_cht5;rep_cht6;rep_target_cht1;rep_target_cht2;rep_target_cht3;rep_target_cht4;rep_target_cht5;rep_target_cht6;rep_tit"
+
+function fs_rep_columns()
+    local cols = {}
+    for _, key in ipairs({ "rep_cht", "rep_target_cht" }) do
+        for i = 0, 5 do
+            cols[#cols + 1] = string.format("%.1f", fs_n(fs_read(key, i)))
+        end
+    end
+    cols[#cols + 1] = string.format("%.1f", fs_n(fs_read("rep_tit")))
+    return table.concat(cols, ";")
 end
 
 -- Text fuer eine CSV-Spalte: keine Semikolons/Zeilenumbrueche
@@ -164,7 +310,7 @@ function fs_open_file()
     FS_AIR_TIME = 0
 
     pcall(function()
-        FS_FILE:write("utc_sec;time_s;phase;lat;lon;alt_msl_ft;agl_ft;ias_kt;gs_kt;vsi_fpm;pitch_deg;bank_deg;hdg_mag;wind_kt;wind_dir_mag;flaps;gear_handle;gear0;gear1;gear2;rpm1;rpm2;map1;map2;slip_deg;rudder;elevator;aileron;g;q_deg_s;qdot_deg_s2;wow_any;wow0;wow1;wow2;aircraft;registration;brake_l;brake_r;ap_on\n")
+        FS_FILE:write("utc_sec;time_s;phase;lat;lon;alt_msl_ft;agl_ft;ias_kt;gs_kt;vsi_fpm;pitch_deg;bank_deg;hdg_mag;wind_kt;wind_dir_mag;flaps;gear_handle;gear0;gear1;gear2;rpm1;rpm2;map1;map2;slip_deg;rudder;elevator;aileron;g;q_deg_s;qdot_deg_s2;wow_any;wow0;wow1;wow2;aircraft;registration;brake_l;brake_r;ap_on;" .. FS_ENG_HEADER .. ";" .. FS_REP_HEADER .. "\n")
         FS_FILE:flush()
     end)
 
@@ -360,7 +506,7 @@ function fs_log_sample()
 
     pcall(function()
         FS_FILE:write(string.format(
-            "%.0f;%.2f;SAMPLE;%.7f;%.7f;%.1f;%.1f;%.1f;%.1f;%.0f;%.2f;%.2f;%.1f;%.1f;%.1f;%.2f;%d;%.2f;%.2f;%.2f;%.0f;%.0f;%.1f;%.1f;%.2f;%.3f;%.3f;%.3f;%.3f;%.2f;%.2f;%d;%d;%d;%d;%s;%s;%.2f;%.2f;%d\n",
+            "%.0f;%.2f;SAMPLE;%.7f;%.7f;%.1f;%.1f;%.1f;%.1f;%.0f;%.2f;%.2f;%.1f;%.1f;%.1f;%.2f;%d;%.2f;%.2f;%.2f;%.0f;%.0f;%.1f;%.1f;%.2f;%.3f;%.3f;%.3f;%.3f;%.2f;%.2f;%d;%d;%d;%d;%s;%s;%.2f;%.2f;%d;%s;%s\n",
             FS_ZULU_TIME_SEC,
 	    t,
 	    FS_LAT,
@@ -399,7 +545,9 @@ function fs_log_sample()
             fs_txt(PLANE_TAILNUMBER),
             FS_BRAKE_L,
             FS_BRAKE_R,
-            FS_AP_ON
+            FS_AP_ON,
+            fs_engine_columns(),
+            fs_rep_columns()
         ))
     end)
 
