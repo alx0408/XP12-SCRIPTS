@@ -306,6 +306,12 @@ foreach ($e in $spiegel) {
         $quellNamen = @{}
         foreach ($d in $dateien) { $quellNamen[$d.FullName] = $true }
         foreach ($alt in (Get-ChildItem -LiteralPath $spiegelOrdner -Recurse -File)) {
+            # Bei Eintraegen mit Filter nur passende Dateien pruefen, sonst
+            # wuerden Dateien anderer Eintraege (z.B. situations) gemeldet
+            if ($e.Filter.Count -gt 0) {
+                $n = $alt.Name
+                if (@($e.Filter | Where-Object { $n -like $_ }).Count -eq 0) { continue }
+            }
             $relativ = $alt.FullName.Substring($spiegelWurzel.TrimEnd($trenner).Length).TrimStart($trenner)
             if (-not $quellNamen.ContainsKey((Join-Path $xpRoot $relativ))) {
                 $eVerwaist += $relativ
